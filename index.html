@@ -81,15 +81,18 @@ const EFF={1:300,2:220,3:140,4:60,5:30};
 const STEPS={1:[['pre',.1],['read',.65],['check',.25]],4:[['check',.5],['read',.5]],5:[['read',1]]};
 STEPS[2]=STEPS[3]=STEPS[1];
 const isShift=e=>e.kind?e.kind==='shift':/תורן|תורנות|מיון/.test(e.title)&&(new Date(e.end)-new Date(e.start))>=18*36e5;
+const isHosp=e=>!isShift(e)&&(e.kind?e.kind==='hosp':/בית[ -]?ה?חולים|ביה["״]ח|בי["״]ח/.test(e.title));
 const isClinic=e=>e.kind==='clinic'||e.kind==='moked'||/מרפא|מוקד/.test(e.title);
 /* state: {set, days:{date:{items:[]}}, events:[]}, now: Date */
 function build(CH,S,now){
  const set={...DEF,...S.set},today=ymd(now),nowM=now.getHours()*60+now.getMinutes();
  const learnEnd=add(set.exam,-44),byId={};CH.forEach((c,i)=>byId[c[0]]={id:c[0],book:c[1],num:c[2],title:c[3],tier:c[4],q:c[5],rank:i+1});
- const shifts={},ev={},months={};
+ const shifts={},ev={},months={},hospEv={};
  for(const e of S.events||[]){if(!e.start)continue;const s=ymd(new Date(e.start.length>10?e.start:D(e.start)));
   if(isShift(e)){shifts[s]=e;months[s.slice(0,7)]=1;continue}
+  if(isHosp(e)&&!hospEv[s]){if(e.start.length<=10){hospEv[s]={s:mins(set.hospFrom),e:mins(set.hospTo)};continue}const a=new Date(e.start),b=new Date(e.end);hospEv[s]={s:a.getHours()*60+a.getMinutes(),e:ymd(b)===s?b.getHours()*60+b.getMinutes():1440,ev:1}}
   (ev[s]=ev[s]||[]).push(e)}
+ const hospH=d=>hospEv[d]||{s:mins(set.hospFrom),e:mins(set.hospTo)};
  /* progress from the log */
  const pr={};for(const id in byId)pr[id]={pre:0,read:0,check:0,rq:0,at:null};
  for(const id in set.known)if(pr[id])Object.assign(pr[id],{pre:1,read:1,check:1,at:set.known[id]});
@@ -99,8 +102,9 @@ function build(CH,S,now){
   if(it.k==='requiz')(it.chs||[]).forEach(c=>{if(pr[c])pr[c].rq++});
   if(it.k==='mock'){mocks++;lastMock=d}}
  const done=id=>STEPS[byId[id].tier].every(([s])=>pr[id][s]>=1);
- const type=d=>{if(set.over[d])return set.over[d];
-  if(shifts[d])return'shift';if(set.hosp[weekOf(d)]===d)return'hosp';if(shifts[add(d,-1)])return'post';
+ /* the calendar's shifts and hospital days win over a study type chosen by hand */
+ const type=d=>{if(shifts[d])return'shift';if(hospEv[d])return'hosp';if(set.over[d])return set.over[d];
+  if(set.hosp[weekOf(d)]===d)return'hosp';if(shifts[add(d,-1)])return'post';
   if(d<set.start)return'pre';
   if(hospDay(weekOf(d)).date===d)return'hosp';
   if(diff(d,set.exam)<=3)return'light';
@@ -109,12 +113,13 @@ function build(CH,S,now){
   if(shifts[add(d,1)])return'eve';
   if(dow(d)===5)return'half';return'full'};
  function hospDay(w){const v=set.hosp[w];if(v)return{date:v==='none'?null:v,known:true};
+  for(let i=0;i<7;i++)if(hospEv[add(w,i)])return{date:add(w,i),known:true};
   for(let i=0;i<7;i++)if(shifts[add(w,i)])return{date:add(w,i),known:false,shift:true};return{date:null,known:false}}
- const isWork=e=>isClinic(e);
+ const isWork=e=>isClinic(e)||isHosp(e);
  const evs=d=>(ev[d]||[]).map(e=>{if(e.start.length<=10)return{t:e.title,all:1};const a=new Date(e.start),b=new Date(e.end),s=a.getHours()*60+a.getMinutes();
    return{t:e.title,s,e:ymd(b)===d?b.getHours()*60+b.getMinutes():1440,work:isWork(e)}}).sort((a,b)=>(a.s||0)-(b.s||0));
  const busyOf=(d,ty)=>{const b=evs(d).filter(e=>!e.all).map(e=>[e.s-30,e.e+30]);
-  if(ty==='hosp')b.push([mins(set.hospFrom)-45,mins(set.hospTo)+45]);
+  if(ty==='hosp')b.push([hospH(d).s-45,hospH(d).e+45]);
   if(ty==='post')b.push([0,15*60]);return b};
  const base={full:300,half:170,eve:0,hosp:0,light:0,post:0,shift:0,off:0,pre:0};
  const cap=(d,ty)=>{let c=base[ty];if(!c)return 0;let lost=0;const a=mins(set.from),z=ty==='half'?14*60:18*60;
@@ -169,7 +174,7 @@ function build(CH,S,now){
   if(!T.some(t=>t.k==='workout')&&ty!=='shift')workout();
   {const i=T.findIndex(t=>t.k==='mock');if(i>0)T.unshift(T.splice(i,1)[0])}
   /* place on the clock */
-  const start=early(d)&&T[0]&&T[0].k==='workout'?Math.max(420,mins(set.from)-T[0].min-30):ty==='pre'||ty==='hosp'?17*60:ty==='post'?15*60+30:mins(set.from);
+  const start=early(d)&&T[0]&&T[0].k==='workout'?Math.max(420,mins(set.from)-T[0].min-30):ty==='hosp'?hospH(d).e+60:ty==='pre'?17*60:ty==='post'?15*60+30:mins(set.from);
   const end=mins(set.to);let cur=start;if(d===today)cur=Math.max(cur,Math.ceil(nowM/5)*5);
   const busy=busyOf(d,ty);const lunch=!['shift','post','hosp','pre','off','exam'].includes(ty)?[[750,795]]:[];
   const taken=busy.concat(lunch);const out=[];
@@ -199,12 +204,12 @@ function build(CH,S,now){
   if(!has('body')&&ty!=='exam'&&([0,2,4].includes(dow(d))||d==='2026-12-26'))loose.push({k:'body',min:0,t:dow(d)===0||d==='2026-12-26'?'שקילה והיקף בטן בבוקר':'שקילה בבוקר',sub:'לפני האוכל. היקף בגובה הטבור, בטן רפויה'});
   for(const e of evs(d))if(!e.all)out.push({ev:1,work:e.work,t:e.t,s:e.s,e:e.e,min:e.e-e.s});
   if(lunch.length&&!(d===today&&nowM>795)&&!evs(d).some(e=>!e.all&&e.s<795&&e.e>750))out.push({k:'lunch',rest:1,t:'ארוחת צהריים',s:750,e:795,min:45});
-  if(ty==='hosp')out.push({ev:1,work:1,t:'יום בבית החולים',s:mins(set.hospFrom),e:mins(set.hospTo)});
+  if(ty==='hosp'&&!hospH(d).ev)out.push({ev:1,work:1,t:'יום בבית החולים',s:hospH(d).s,e:hospH(d).e});
   if(ty==='shift')out.push({ev:1,work:1,t:shifts[d]?shifts[d].title:'תורנות',s:480,e:1440});
   if(ty==='post')out.push({ev:1,rest:1,t:'שינה והתאוששות',s:540,e:840});
   out.sort((a,b)=>a.s-b.s);
   plan[d]={ty,items:out,loose,allday:evs(d).filter(e=>e.all).map(e=>e.t),known:!!known(d)}}
- return{set,today,byId,pr,done,plan,finish,ratio,scale,need,have,learnEnd,hospDay,type,shifts,evs,left:q.map(x=>x.id),known,lastShiftMonth:Object.keys(months).sort().pop()}}
+ return{set,today,byId,pr,done,plan,finish,ratio,scale,need,have,learnEnd,hospDay,type,shifts,hospEv,evs,left:q.map(x=>x.id),known,lastShiftMonth:Object.keys(months).sort().pop()}}
 
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const DN=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'],BK={G:'Gabbe',N:'Novak',S:'Speroff'};
@@ -232,7 +237,7 @@ function bodyBox(d){const b=S.gym.body[d]||{},ks=Object.keys(S.gym.body).filter(
  return(d<=P.today?'<div class="pick body"><label>משקל, ק״ג<input type="number" step="0.1" inputmode="decimal" data-bd="w" value="'+esc(b.w||'')+'"></label><label>היקף בטן, ס״מ<input type="number" step="0.5" inputmode="decimal" data-bd="waist" value="'+esc(b.waist||'')+'"></label></div>':'')+'<div class="sm mut">'+[av?'ממוצע השבוע: '+av+' ק״ג':'',wa?'היקף קודם: '+esc(S.gym.body[wa].waist)+' ס״מ':''].filter(Boolean).join('. ')+'</div>'}
 function dayV(){const d=sel,p=P.plan[d],log=((S.days[d]||{}).items||[]);shown=[];const t=P.today;
  let h=(d===t?welcome():'')+'<div class="bar"><div><button data-go="'+add(d,-1)+'" aria-label="היום הקודם">→</button><h2>'+(d===t?'היום, ':'')+'יום '+DN[dow(d)]+' '+dm(d)+'</h2><button data-go="'+add(d,1)+'" aria-label="היום הבא">←</button></div><div>'+(d!==t?'<button data-go="'+t+'">חזרה להיום</button>':'');
- if(p&&p.ty!=='exam')h+='<select id="over" aria-label="סוג היום"><option value="">אוטומטי: '+TY[p.ty]+'</option>'+['full','half','light','off','hosp','shift','post'].map(k=>'<option value="'+k+'"'+(P.set.over[d]===k?' selected':'')+'>'+TY[k]+'</option>').join('')+'</select>';
+ if(p&&p.ty!=='exam')h+=P.shifts[d]||P.hospEv[d]?'<span class="mut">'+TY[p.ty]+', לפי האירועים שרשומים ביום הזה</span>':'<select id="over" aria-label="סוג היום"><option value="">אוטומטי: '+TY[p.ty]+'</option>'+['full','half','light','off','hosp','shift','post'].map(k=>'<option value="'+k+'"'+(P.set.over[d]===k?' selected':'')+'>'+TY[k]+'</option>').join('')+'</select>';
  h+='</div></div>';
  if(dow(t)===6&&d===t)h+=hospBox(add(t,1));
  if(p&&p.allday.length)h+='<p class="mut">אירועים: '+p.allday.map(esc).join(', ')+'</p>';
@@ -273,7 +278,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  if(x.v){view=x.v;document.activeElement.blur();render()}
  else if(x.go){sel=x.go;render()}else if(x.open){sel=x.open;view='day';render();scrollTo(0,0)}
  else if(x.tk!==undefined)tick(sel,shown[+x.tk]);else if(x.un!==undefined)untick(sel,+x.un);
- else if(x.h){const h={...P.set.hosp};if(h[x.w]===x.h)delete h[x.w];else h[x.w]=x.h;setS({hosp:h})}
+ else if(x.h){const h={...P.set.hosp};if(h[x.w]===x.h)delete h[x.w];else h[x.w]=x.h;const o={...P.set.over};delete o[x.h];setS({hosp:h,over:o})}
  else if(x.kn){const k={...P.set.known};k[x.kn]?delete k[x.kn]:k[x.kn]=P.today;setS({known:k})}
  else if(x.fi){setS({first:P.set.first[0]===x.fi?P.set.first.slice(1):[x.fi,...P.set.first.filter(i=>i!==x.fi)].slice(0,20)})}});
 document.addEventListener('submit',e=>e.preventDefault());
@@ -281,10 +286,71 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset.gx||t.datas
  if(t.id==='over'&&t.value==='shift'){addShift(sel);const o={...P.set.over};delete o[sel];setS({over:o})}
  else if(t.id==='over'){const o={...P.set.over};t.value?o[sel]=t.value:delete o[sel];setS({over:o})}
  else if(t.dataset.s){const k=t.dataset.s;let v=t.value;if(!v&&t.type!=='textarea')return;if(t.type==='number'){const[a,b]={strMin:[20,120],carMin:[10,90],kcal:[1800,4000],protein:[50,250]}[k]||[0,6];v=Math.max(a,Math.min(b,+v||0));t.value=v};if(k==='exam'&&v<=ymd(new Date()))return;setS({[k]:v})}});
+/* sync with the user's own Apps Script. Small documents, each with a server revision; base = what the server last had. */
+const LINK='luz-shlav-a/link';
+let link=null,busy=false,again=false,timer=0,draft={url:'',key:''};
+const canon=x=>JSON.stringify(x,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+const isO=x=>!!x&&typeof x==='object'&&!Array.isArray(x),eq=(a,b)=>canon(a)===canon(b);
+const blank=v=>v===undefined||v===null||(Array.isArray(v)?!v.length:isO(v)&&Object.values(v).every(blank));
+const manual=e=>/^m\d+$/.test(e.id)&&!!e.kind;
+function split(s){const o={set:s.set,manual:s.events.filter(manual)};for(const d in s.days)o['day:'+d]=s.days[d];for(const n in s.gym.ex)o['ex:'+n]=s.gym.ex[n];
+ for(const d in s.gym.body)(o['body:'+d.slice(0,7)]=o['body:'+d.slice(0,7)]||{})[d]=s.gym.body[d];for(const k in o)if(blank(o[k]))delete o[k];return JSON.parse(JSON.stringify(o))}
+function join(o,cal){const s={app:'luz-shlav-a',set:o.set||{},days:{},events:cal.concat(o.manual||[]),gym:{ex:{},body:{}}};
+ for(const k in o){const v=o[k];if(!v)continue;if(k.startsWith('day:'))s.days[k.slice(4)]=v;else if(k.startsWith('ex:'))s.gym.ex[k.slice(3)]=v;else if(k.startsWith('body:'))Object.assign(s.gym.body,v)}return clean(s)}
+/* three-way merge: a side that did not change gives way; when both changed the same value, this device wins only if it knew the earlier one */
+function merge(b,l,r){if(eq(l,r)||eq(l,b))return r;if(eq(r,b))return l;
+ if(isO(l)&&isO(r)){const o={},B=isO(b)?b:{};for(const k of new Set([...Object.keys(l),...Object.keys(r)])){const v=merge(B[k],l[k],r[k]);if(v!==undefined)o[k]=v}return o}
+ const list=x=>Array.isArray(x)&&x.every(i=>isO(i)&&(i.id||i.k));
+ if(list(l)&&list(r)){const id=i=>i.id||i.k,m=x=>new Map((list(x)?x:[]).map(i=>[id(i),i])),B=m(b),L=m(l),R=m(r),o=[];for(const k of new Set([...R.keys(),...L.keys()])){const v=merge(B.get(k),L.get(k),R.get(k));if(v!==undefined)o.push(v)}return o.every(i=>i.at)?o.sort((x,y)=>x.at.localeCompare(y.at)):o}
+ return b===undefined?(r===undefined?l:r):l}
+const saveLink=()=>{try{link?localStorage.setItem(LINK,JSON.stringify(link)):localStorage.removeItem(LINK)}catch{}};
+function loadLink(){try{link=JSON.parse(localStorage.getItem(LINK)||'null')}catch{link=null}if(link&&!isO(link.base))link=null}
+const dirty=()=>{const now=split(S),out=[];for(const id of new Set([...Object.keys(now),...Object.keys(link.base)])){const b=link.base[id],v=now[id]===undefined?null:now[id];if(!eq(v,b?b.v:null))out.push({id,v,r:b?b.r:0})}return out};
+const goodUrl=u=>/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/^http:\/\/(localhost|127\.0\.0\.1):\d+\/exec$/.test(u));
+const SE={key:'קוד החיבור לא נכון או שהוחלף. חבר מחדש בהגדרות.',busy:'השרת עסוק. ננסה שוב בעוד רגע.',server:'השרת החזיר שגיאה. ננסה שוב בפתיחה הבאה.',net:'אין חיבור לשרת. השינויים שמורים במכשיר ויסתנכרנו כשהחיבור יחזור.',shape:'השרת לא החזיר תשובה תקינה. בדוק שהכתובת נכונה ושהגישה מוגדרת ל„כל אחד”.'};
+async function call(l,body){const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);try{let r,j;
+  try{r=await fetch(l.url,{method:'POST',body:JSON.stringify({...body,key:l.key}),credentials:'omit',redirect:'follow',signal:c.signal});j=await r.text()}catch{throw'net'}
+  try{j=JSON.parse(j)}catch{throw'shape'}if(!isO(j))throw'shape';if(!j.ok)throw SE[j.error]?j.error:'server';if(!Array.isArray(j.docs)||!isO(j.accepted)||typeof j.gen!=='string'||!Number.isFinite(j.rev))throw'shape';return j}finally{clearTimeout(t)}}
+async function sync(){if(!link)return false;if(busy){again=true;return false}busy=true;clearTimeout(timer);const L=link;let err='',changed=false;
+ try{const t=ymd(new Date()),ex={...DEF,...S.set}.exam;
+  for(let n=0;n<5;n++){const put=L.gen?dirty().filter(d=>!(L.refused||{})[d.id]||(L.refused[d.id]!==canon(d.v))):[];
+   const j=await call(L,{gen:L.gen||'',rev:L.rev||0,put,from:add(t,-8),to:add(ex>t?ex:t,1)});if(link!==L)return false;
+   if(j.fresh)L.base={};const now=split(S),before=canon(S);
+   for(const d of put)if(j.accepted[d.id])L.base[d.id]={r:j.accepted[d.id],v:d.v};
+   L.refused=Object.fromEntries(put.filter(d=>(j.refused||[]).includes(d.id)).map(d=>[d.id,canon(d.v)]));
+   for(const d of j.docs){const b=L.base[d.id],none=x=>Array.isArray(x)?[]:isO(x)?{}:x,v=merge(b?b.v:undefined,now[d.id]===undefined?(b?none(b.v):undefined):now[d.id],d.v===null&&b?none(b.v):d.v);if(blank(v))delete now[d.id];else now[d.id]=v;L.base[d.id]={r:d.r,v:d.v}}
+   let cal=S.events.filter(e=>!manual(e));L.calOk=Array.isArray(j.events);
+   if(L.calOk&&(j.events.length||cal.length<3))cal=j.events.map((e,i)=>({id:'g'+i+'-'+str(e&&e.start,16),g:1,title:e&&e.title,start:e&&e.start,end:e&&e.end}));
+   const s=join(now,cal);if(!s)throw'shape';
+   const wk=new Set(s.events.filter(e=>e.g&&isShift(e)).map(e=>when(e).d));s.events=s.events.filter(e=>e.g||!isShift(e)||!wk.has(when(e).d));
+   Object.assign(S,s);L.gen=j.gen;L.rev=j.rev;L.at=Date.now();L.err='';changed=changed||canon(S)!==before;if(!save(1))break;saveLink();
+   if(!j.fresh&&!dirty().some(d=>!L.refused[d.id]))break}
+ }catch(e){err=typeof e==='string'?e:'server';if(link===L){L.err=err;saveLink()}}
+ finally{busy=false}
+ if(link!==L)return false;
+ if((changed||view==='set')&&!evOpen)render();
+ note(err&&err!=='net'?SE[err]:!err&&L.calOk===false?'הסנכרון הצליח, אבל השרת לא הצליח לקרוא את היומן. מוצגות התורנויות האחרונות שנשמרו.':Object.keys(L.refused||{}).length?'חלק מהנתונים גדולים מדי לשרת ונשמרו רק במכשיר.':'');
+ if(again){again=false;later(500)}else if(err==='busy')later(8000);
+ return!err}
+const later=ms=>{clearTimeout(timer);if(link)timer=setTimeout(sync,ms)};
+function syncBox(){if(!link)return'<h3>סנכרון עם היומן</h3><p class="mut">חיבור לשרת הפרטי שלך ב־Google מביא תורנויות ומרפאות מהיומן, ושומר את הנתונים לכל המכשירים.</p><form id="lnk"><label class="w">כתובת השרת, או קוד חיבור ממכשיר אחר<input name="url" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(draft.url)+'"></label><label class="w">קוד<input name="key" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(draft.key)+'"></label><div><button class="p" type="submit"'+(busy?' disabled':'')+'>חיבור</button></div></form>';
+ return'<h3>סנכרון עם היומן</h3><p class="mut">'+(link.at?'סונכרן לאחרונה ב־'+new Date(link.at).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})+'.':'עוד לא סונכרן.')+(link.err?' '+SE[link.err]:'')+'</p><div class="pick"><button class="p" data-ax="sync">סנכרון עכשיו</button><button data-ax="copy">העתקת קוד חיבור</button><button data-ax="unlink">ניתוק</button></div><p class="sm mut">קוד החיבור נותן גישה מלאה ללו״ז. הדבק אותו רק במכשירים שלך.</p>'}
+async function connect(url,key){const i=url.indexOf('#');if(i>0){key=url.slice(i+1);url=url.slice(0,i)}url=url.trim();key=key.trim();
+ if(!goodUrl(url)){note('הכתובת צריכה להתחיל ב־https://script.google.com/macros/s/ ולהסתיים ב־/exec.');return}if(!key){note('חסר קוד חיבור.');return}
+ note('מתחבר…');link={url,key,base:{},rev:0,gen:''};const L=link;const ok=await sync();if(link!==L)return;
+ if(ok){draft={url:'',key:''};document.activeElement.blur();render();note(L.calOk?'מחובר. היומן והנתונים מסונכרנים.':'מחובר, אבל השרת לא הצליח לקרוא את היומן.')}
+ else{const e=L.err;link=null;saveLink();render();note(e==='net'?'לא הצלחתי להגיע לשרת. בדוק את הכתובת ואת החיבור לאינטרנט.':SE[e]||SE.server)}}
+document.addEventListener('input',e=>{const f=e.target.form;if(f&&f.id==='lnk')draft[e.target.name]=e.target.value});
+document.addEventListener('submit',e=>{if(e.target.id==='lnk')connect(draft.url,draft.key)});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-ax]');if(!b||!link)return;const a=b.dataset.ax;
+ if(a==='sync'){note('מסנכרן…');const ok=await sync();if(ok&&link&&link.calOk)note('הכול מסונכרן.');else if(!ok&&link&&link.err)note(SE[link.err])}
+ else if(a==='copy')navigator.clipboard.writeText(link.url+'#'+link.key).then(()=>note('הקוד הועתק. במכשיר השני, הדבק אותו בשדה הראשון.'),()=>note('ההעתקה נכשלה.'));
+ else if(a==='unlink'&&confirm('לנתק את המכשיר הזה? הנתונים יישארו בו, אבל לא יסתנכרנו יותר.')){link=null;saveLink();render();note('המכשיר נותק.')}});
+addEventListener('online',()=>later(500));
 /* standalone app: storage, events, backup. Replaces the hosted parts of page.src.html */
 const KEY='luz-shlav-a/v1',DAY=/^\d{4}-\d\d-\d\d$/,CLK=/^\d\d:\d\d$/,IDS=new Set(CH.map(c=>c[0]));
 let backupAt=null,evOpen=false,evEdit=null;
-const EK={shift:'תורנות',clinic:'מרפאה',moked:'מוקד',other:'אירוע אחר'};
+const EK={shift:'תורנות',hosp:'יום בבית החולים',clinic:'מרפאה',moked:'מוקד',other:'אירוע אחר'};
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},str=(x,n)=>String(x??'').slice(0,n);
 const pick=(o,ok)=>Object.fromEntries(Object.entries(obj(o)).filter(([k,v])=>ok(k,v)));
 function clean(o){if(!o||o.app!=='luz-shlav-a'||!o.set||!o.days||!Array.isArray(o.events))return null;
@@ -292,12 +358,12 @@ function clean(o){if(!o||o.app!=='luz-shlav-a'||!o.set||!o.days||!Array.isArray(
  set.hosp=pick(o.set.hosp,(k,v)=>DAY.test(k)&&(v==='none'||DAY.test(v)));set.over=pick(o.set.over,(k,v)=>DAY.test(k)&&ty.includes(v));
  set.known=pick(o.set.known,(k,v)=>IDS.has(k)&&DAY.test(v));set.first=(Array.isArray(o.set.first)?o.set.first:[]).filter(i=>IDS.has(i));
  const days={};for(const[d,v]of Object.entries(obj(o.days)))if(DAY.test(d)&&Array.isArray(v&&v.items))days[d]={items:v.items.filter(x=>x&&x.k).map(x=>{const e={k:str(x.k,60),t:str(x.t,200)};if(CLK.test(x.at))e.at=x.at;if(Number.isFinite(x.min))e.min=x.min;if(Number.isFinite(x.f))e.f=x.f;if(IDS.has(x.ch))e.ch=x.ch;if(STEP[x.step])e.step=x.step;if(['A','B','C','F','walk'].includes(x.kind))e.kind=x.kind;if(Array.isArray(x.chs))e.chs=x.chs.filter(i=>IDS.has(i));return e})};
- const events=o.events.filter(e=>e&&DAY.test(str(e.start,10))&&!isNaN(new Date(e.start))&&!isNaN(new Date(e.end))).map((e,i)=>{const r={id:str(e.id||'e'+i,200),title:str(e.title||'אירוע',200),start:str(e.start,40),end:str(e.end,40)};if(EK[e.kind])r.kind=e.kind;return r});
+ const events=o.events.filter(e=>e&&DAY.test(str(e.start,10))&&!isNaN(new Date(e.start))&&!isNaN(new Date(e.end))).map((e,i)=>{const r={id:str(e.id||'e'+i,200),title:str(e.title||'אירוע',200),start:str(e.start,40),end:str(e.end,40)};if(EK[e.kind])r.kind=e.kind;if(e.g)r.g=1;return r});
  const g=obj(o.gym),gym={ex:{},body:{}};for(const[n,h]of Object.entries(obj(g.ex))){const r=pick(h,k=>DAY.test(k));for(const k in r)r[k]=str(r[k],60);gym.ex[str(n,80)]=r}
  for(const[d,b]of Object.entries(obj(g.body)))if(DAY.test(d)){const r={};for(const k of['w','waist'])if(+obj(b)[k]>0)r[k]=String(+b[k]);gym.body[d]=r}
  return{set,days,events,gym}}
 const snapshot=()=>({app:'luz-shlav-a',v:1,at:new Date().toISOString(),backupAt,set:S.set,days:S.days,events:S.events,gym:S.gym});
-function save(){try{localStorage.setItem(KEY,JSON.stringify(snapshot()));note('');return true}catch{note('השמירה במכשיר נכשלה. ייתכן שהאחסון מלא או שהדפדפן במצב פרטי. כדאי לשמור גיבוי עכשיו.');return false}}
+function save(quiet){try{localStorage.setItem(KEY,JSON.stringify(snapshot()));if(quiet!==1){note('');later(1500)}return true}catch{note('השמירה במכשיר נכשלה. ייתכן שהאחסון מלא או שהדפדפן במצב פרטי. כדאי לשמור גיבוי עכשיו.');return false}}
 function load(){let raw=null;try{raw=localStorage.getItem(KEY)}catch{note('הדפדפן חוסם שמירה במכשיר, אז השינויים לא יישמרו.');return}
  if(!raw)return;let o=null,c=null;try{o=JSON.parse(raw);c=clean(o)}catch{}
  if(!c){try{localStorage.setItem(KEY+'/broken',raw)}catch{}note('הנתונים השמורים לא נקראו. שחזר מגיבוי בהגדרות.');return}
@@ -308,11 +374,11 @@ function eventsBox(w){const L=S.events.map(e=>({e,...when(e)})).filter(x=>x.d>=w
  const ed=evEdit&&S.events.find(e=>e.id===evEdit),ew=ed&&when(ed),k=ed?(isShift(ed)?'shift':ed.kind||(/מוקד/.test(ed.title)?'moked':/מרפא/.test(ed.title)?'clinic':'other')):'shift';
  const dd=ed?ew.d:P.today>=w&&P.today<=add(w,6)?P.today:w;
  return'<section class="evs"><div class="bar"><h3>תורנויות ואירועים</h3>'+(evOpen?'':'<button class="p" data-ax="new">הוספה</button>')+'</div>'+(evOpen?'<form id="evf" class="msg"><label>סוג<select name="kind">'+Object.entries(EK).map(([a,b])=>'<option value="'+a+'"'+(a===k?' selected':'')+'>'+b+'</option>').join('')+'</select></label><label>תאריך<input type="date" name="date" required value="'+dd+'"></label><label data-tm'+(k==='shift'?' hidden':'')+'>התחלה<input type="time" name="a" value="'+(ed&&ew.a||'16:30')+'"></label><label data-tm'+(k==='shift'?' hidden':'')+'>סיום<input type="time" name="b" value="'+(ed&&ew.b||'19:00')+'"></label><label class="w">שם או מקום, לא חובה<input name="title" maxlength="100" value="'+esc(ed?ed.title:'')+'"></label><p class="w sm mut">תורנות נרשמת מ־08:00 ליממה, והיום שאחריה הופך ליום התאוששות.</p><div class="pick w"><button class="p" type="submit">שמירה</button><button type="button" data-ax="cancel">ביטול</button></div></form>':'')+
- (L.length?L.map(x=>'<div class="evr"><div><b>'+esc(x.e.title)+'</b><div class="sm mut">יום '+DN[dow(x.d)]+' '+dm(x.d)+(isShift(x.e)?', יממה':x.a?', <bdi dir="ltr">'+x.a+'–'+x.b+'</bdi>':', כל היום')+'</div></div><div class="pick">'+(x.a?'<button data-ax="edit" data-id="'+esc(x.e.id)+'">עריכה</button>':'')+'<button data-ax="del" data-id="'+esc(x.e.id)+'">מחיקה</button></div></div>').join(''):'<p class="mut">לא הוזנו אירועים לשבוע הזה.</p>')+'</section>'}
+ (L.length?L.map(x=>'<div class="evr"><div><b>'+esc(x.e.title)+'</b><div class="sm mut">יום '+DN[dow(x.d)]+' '+dm(x.d)+(isShift(x.e)?', יממה':x.a?', <bdi dir="ltr">'+x.a+'–'+x.b+'</bdi>':', כל היום')+'</div></div>'+(x.e.g?'<span class="sm mut">מהיומן</span></div>':'<div class="pick">'+(x.a?'<button data-ax="edit" data-id="'+esc(x.e.id)+'">עריכה</button>':'')+'<button data-ax="del" data-id="'+esc(x.e.id)+'">מחיקה</button></div></div>')).join(''):'<p class="mut">לא הוזנו אירועים לשבוע הזה.</p>')+'</section>'}
 function addShift(d){if(!S.events.some(e=>isShift(e)&&when(e).d===d))S.events=[...S.events,{id:'m'+Date.now(),kind:'shift',title:'תורנות',start:d+'T08:00:00',end:add(d,1)+'T08:00:00'}]}
 function dataBox(){const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
- return'<h3>גיבוי</h3><p class="mut">הנתונים שמורים רק במכשיר הזה. '+(backupAt?'גיבוי אחרון: '+new Date(backupAt).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})+'.':'עוד לא נשמר גיבוי.')+'</p><div class="pick"><button class="p" data-ax="backup">שמירת גיבוי</button><button data-ax="restore">שחזור מגיבוי</button></div>'+(sa?'':'<h3>התקנה בטלפון</h3><p class="mut">באייפון, ב־Safari: שיתוף, ואז „הוספה למסך הבית”. באנדרואיד, ב־Chrome: תפריט, ואז „הוספה למסך הבית”. באייפון כדאי לשחזר את הגיבוי רק אחרי ההתקנה, מתוך האפליקציה עצמה.</p>')}
-const welcome=()=>empty()?'<div class="msg"><p>האפליקציה עוד ריקה. אפשר לשחזר מגיבוי, או להתחיל ולהזין תורנויות במסך „שבוע”.</p><div class="pick"><button class="p" data-ax="restore">שחזור מגיבוי</button></div></div>':backupAt&&Date.now()-new Date(backupAt)<14*864e5?'':Object.keys(S.days).length>=7?'<div class="msg"><p>עברו יותר משבועיים בלי גיבוי.</p><div class="pick"><button class="p" data-ax="backup">שמירת גיבוי</button></div></div>':'';
+ return syncBox()+'<h3>גיבוי</h3><p class="mut">'+(link?'הנתונים שמורים במכשיר ובשרת שלך. ':'הנתונים שמורים רק במכשיר הזה. ')+(backupAt?'גיבוי אחרון: '+new Date(backupAt).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})+'.':'עוד לא נשמר גיבוי.')+'</p><div class="pick"><button class="p" data-ax="backup">שמירת גיבוי</button><button data-ax="restore">שחזור מגיבוי</button></div>'+(sa?'':'<h3>התקנה בטלפון</h3><p class="mut">באייפון, ב־Safari: שיתוף, ואז „הוספה למסך הבית”. באנדרואיד, ב־Chrome: תפריט, ואז „הוספה למסך הבית”. באייפון כדאי לשחזר את הגיבוי רק אחרי ההתקנה, מתוך האפליקציה עצמה.</p>')}
+const welcome=()=>empty()?'<div class="msg"><p>האפליקציה עוד ריקה. אפשר להתחבר לשרת ב„הגדרות”, לשחזר מגיבוי, או להתחיל ולהזין תורנויות במסך „שבוע”.</p><div class="pick"><button class="p" data-ax="restore">שחזור מגיבוי</button></div></div>':backupAt&&Date.now()-new Date(backupAt)<14*864e5||link?'':Object.keys(S.days).length>=7?'<div class="msg"><p>עברו יותר משבועיים בלי גיבוי.</p><div class="pick"><button class="p" data-ax="backup">שמירת גיבוי</button></div></div>':'';
 async function backup(){const was=backupAt;backupAt=new Date().toISOString();const f=new File([JSON.stringify(snapshot())],'luz-backup-'+ymd(new Date())+'.json',{type:'application/json'});
  try{if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});
   else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
@@ -321,7 +387,7 @@ async function backup(){const was=backupAt;backupAt=new Date().toISOString();con
 const file=document.createElement('input');file.type='file';file.accept='.json,application/json';file.hidden=true;file.id='restore';document.body.append(file);
 file.addEventListener('change',async()=>{const f=file.files[0];if(!f)return;let o=null,c=null;try{o=JSON.parse(await f.text());c=clean(o)}catch{}file.value='';
  if(!c){note('זה לא קובץ גיבוי של הלו״ז. שום דבר לא השתנה.');return}
- if(!empty()&&!confirm('השחזור יחליף את כל הנתונים שבמכשיר הזה. להמשיך?'))return;
+ if(!empty()&&!confirm(link?'השחזור יחליף את הנתונים בכל המכשירים המחוברים. להמשיך?':'השחזור יחליף את כל הנתונים שבמכשיר הזה. להמשיך?'))return;
  Object.assign(S,c);backupAt=o.backupAt||o.at||null;const ok=save();view='day';sel=ymd(new Date());render();if(ok)note('הגיבוי שוחזר.')});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ax]');if(!b)return;const a=b.dataset.ax,id=b.dataset.id;
  if(a==='backup')backup();else if(a==='restore')file.click();
@@ -334,9 +400,9 @@ document.addEventListener('submit',e=>{if(e.target.id!=='evf')return;const f=e.t
  if(s&&S.events.some(x=>x.id!==evEdit&&isShift(x)&&when(x).d===d)){note('כבר רשומה תורנות ביום הזה.');return}
  const n={id:evEdit||'m'+Date.now(),kind:k,title:f.title.value.trim()||EK[k],start:d+'T'+(s?'08:00':f.a.value)+':00',end:(s||f.b.value<f.a.value?add(d,1):d)+'T'+(s?'08:00':f.b.value)+':00'};
  S.events=[...S.events.filter(x=>x.id!==evEdit),n];evOpen=false;evEdit=null;sel=d;save();document.activeElement.blur();render()});
-addEventListener('storage',e=>{if(e.key===KEY){load();render()}});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||evOpen)return;const t=ymd(new Date());if(P&&P.today!==t&&sel===P.today)sel=t;render()});
-load();ready=true;render();
+addEventListener('storage',e=>{if(e.key===LINK)loadLink();if(e.key===KEY){load();render()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;later(300);if(evOpen)return;const t=ymd(new Date());if(P&&P.today!==t&&sel===P.today)sel=t;render()});
+load();loadLink();ready=true;render();later(100);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
