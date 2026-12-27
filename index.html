@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#3530a8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#26247a" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="לו״ז">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<title>לו״ז שלב א</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14152a);--soft:light-dark(#f1f0fa,#1f2040);--ink:light-dark(#191a38,#eeeefb);--mut:light-dark(#5b5c7a,#a9aacb);--line:light-dark(#d9d8ea,#34365c);--main:light-dark(#3530a8,#a7a3ff);--onmain:light-dark(#fff,#14152a);--head:light-dark(#3530a8,#26247a);--cards:light-dark(#3530a8,#8f8aff);--ch:light-dark(#8fa2ff,#5667d8);--q:light-dark(#f0568c,#ff7aa8);--gym:light-dark(#ffb938,#ffc65c);--work:light-dark(#4a4b63,#8d8eab);--rest:light-dark(#d5d4e4,#3c3e63)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);margin:0;font:16px/1.5 Rubik,system-ui,-apple-system,Roboto,Arial,sans-serif;overflow-x:clip}
+.in{max-width:1000px;margin:auto}
+header,main{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{background:var(--head);color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + 22px);padding-bottom:18px}
+.top{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
+h1{font-size:34px;line-height:1.05;margin:0;font-weight:700}
+.cd{font-size:17px}.cd b{font-size:34px;line-height:1;font-weight:700;margin-inline-end:6px}
+#pace{margin:10px 0 0;max-width:70ch}
+nav{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
+nav button{background:#ffffff22;color:#fff;border:0}nav button[aria-pressed=true]{background:#fff;color:#26247a}
+button,select,input,textarea{font:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 14px}
+button{cursor:pointer;font-weight:500}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--gym);outline-offset:2px}
+button.p{background:var(--main);color:var(--onmain);border-color:transparent}
+main{padding-block:22px 64px}h2{font-size:24px;line-height:1.2;margin:0}h3{font-size:18px;margin:28px 0 8px}
+.bar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+.bar>div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.msg{background:var(--soft);border-radius:14px;padding:14px 16px;margin-bottom:16px}.msg p{margin:0 0 10px}
+.pick{display:flex;gap:6px;flex-wrap:wrap}.pick button[aria-pressed=true]{background:var(--main);color:var(--onmain)}
+.mut{color:var(--mut)}.sm{font-size:14px}
+.day{display:grid;grid-template-columns:112px 1fr;gap:4px 16px;padding:14px 0;border-top:1px solid var(--line);width:100%;text-align:start;background:none;border-inline:0;border-bottom:0;border-radius:0;font-weight:400}
+.day.now{background:var(--soft);border-radius:14px;padding-inline:12px;border-color:transparent}
+.day b{display:block;font-size:18px;font-weight:600}
+.tl{position:relative;height:34px;background:var(--soft);border-radius:8px;overflow:hidden}.day.now .tl{background:var(--bg)}
+.tl i{position:absolute;inset-block:0;border-radius:5px;border-inline-end:2px solid var(--bg)}
+.hrs{display:grid;grid-template-columns:112px 1fr;gap:16px;font-size:13px;color:var(--mut);padding-bottom:4px}.now-pad{}
+.hrs div{display:flex;justify-content:space-between}
+.sum{margin-top:6px;font-size:15px}
+.c-cards{background:var(--cards)}.c-ch{background:var(--ch)}.c-q{background:var(--q)}.c-gym{background:var(--gym)}.c-work{background:var(--work)}.c-rest{background:var(--rest)}
+.key{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:14px;margin-top:16px}.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--k);margin-inline-end:6px;vertical-align:-1px}
+.t{display:grid;grid-template-columns:52px 10px 1fr auto;gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+.t time{font-variant-numeric:tabular-nums;font-weight:500}.t>i{align-self:stretch;border-radius:5px;min-height:24px}
+.t .n{font-weight:500}.t .n bdi,.li bdi{unicode-bidi:isolate}.t.done .n{text-decoration:line-through;color:var(--mut)}
+.tick{width:44px;height:44px;padding:0;border-radius:50%;border:2px solid var(--main);font-size:20px;line-height:1;color:transparent}
+.done .tick{background:var(--main);color:var(--onmain)}
+.li{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.li .pick button{padding:6px 12px}.meter{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;margin-top:5px;max-width:260px}.meter i{display:block;height:100%;background:var(--main)}
+.ex summary{cursor:pointer;padding:8px 0;color:var(--main);font-weight:500}.exr{display:grid;grid-template-columns:1fr 150px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.body{margin:8px 0}.body label{width:140px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}label{display:grid;gap:4px;font-size:15px}form .w{grid-column:1/-1}input,select,textarea{width:100%;font-size:16px}.bar select{width:auto}textarea{min-height:70px}
+@media(max-width:600px){.day,.hrs{grid-template-columns:1fr;gap:6px}.hrs>span{display:none}.day b{display:inline;margin-inline-end:8px}.t{gap:10px;grid-template-columns:48px 8px 1fr auto}.li{grid-template-columns:26px 1fr}.li .pick{grid-column:2}.exr{grid-template-columns:1fr 124px}.t .ex{margin-inline-end:-54px;margin-top:6px}.exr input{padding-inline:8px}h1,.cd b{font-size:30px}nav button{padding-inline:12px}}
+[hidden]{display:none!important}.evs{margin:18px 0}.evs h3{margin:0}.evr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.evr b{font-weight:500}.evr .pick{flex:none}#evf p{margin:0}main{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}button{touch-action:manipulation}
+</style>
+</head><body>
+<div dir="rtl" lang="he">
+<header><div class="in"><div class="top"><h1>לו״ז שלב א</h1><div class="cd"><b id="cd">–</b>ימים למבחן</div></div><p id="pace">טוען את הלו״ז…</p>
+<nav id="nav"><button data-v="day" id="v-day">יום</button><button data-v="week" id="v-week">שבוע</button><button data-v="chap" id="v-chap">פרקים</button><button data-v="set" id="v-set">הגדרות</button></nav></div></header>
+<main><div class="in"><div id="note" role="status" class="sm mut" style="margin-bottom:12px"></div><div id="out"></div></div></main>
+</div>
+<script>
+{
+const CH=[["N39","N","39","Ovarian, Fallopian Tube, and Peritoneal Cancer",1,39],["N37","N","37","Uterine Cancer",1,31],["N38","N","38","Cervical and Vaginal Cancer",1,30],["N29","N","29","Urinary Tract",1,31],["N41","N","41","Gestational Trophoblastic Disease",1,17],["N40","N","40","Vulvar Cancer",1,17],["G38","G","38","Hypertensive Disorders of Pregnancy",1,23],["S06","S","6","Conception: Sperm and Egg Transport, Fertilization, Implantation and Early Embryogenesis",1,23],["S26","S","29","Male Infertility",1,25],["S11","S","11","Chronic Anovulation and the Polycystic Ovary Syndrome",1,21],["S08","S","8","Normal and Abnormal Sexual Development",1,22],["S27","S","30","Induction of Ovulation",1,23],["S28","S","31","Assisted Reproductive Technologies",2,22],["G36","G","36","Spontaneous Preterm Labor and Birth",2,22],["N16","N","16","Intraepithelial Disease of the Cervix, Vagina, and Vulva",2,22],["N05","N","5","Anatomy and Embryology",2,21],["S10","S","10","Amenorrhea",2,21],["G45","G","45","Diabetes Mellitus Complicating Pregnancy",2,20],["S22","S","25","Hormonal Contraception",2,18],["S17","S","21–23","Menopause and Osteoporosis",2,18],["G30","G","30","Fetal Growth Restriction",2,17],["N11","N","11","Uterine Fibroid",2,19],["G17","G","17","Intrapartum Fetal Evaluation",2,15],["N30","N","30","Pelvic Organ Prolapse",2,16],["S25","S","28","Female Infertility",2,18],["N26","N","26","Gynecologic Endoscopy",2,16],["N12","N","12","Pelvic Pain and Dysmenorrhea",2,13],["G39","G","39","Multiple Gestations",2,14],["S04","S","4","Neuroendocrinology",2,15],["G14","G","14","Induction of Labor",2,14],["S32","S","35","Endometriosis",3,14],["G01","G","1","Placental Anatomy and Physiology",3,13],["N32","N","32","Early Pregnancy Loss and Ectopic Pregnancy",3,13],["G20","G","20","Antepartum and Postpartum Hemorrhage",3,13],["S05","S","5","Regulation of the Menstrual Cycle",3,13],["G19","G","19","Malpresentations and Malposition",3,12],["N06","N","6","Molecular Biology and Genetics",3,12],["N15","N","15","Genitourinary Infections and Sexually Transmitted Diseases",3,11],["S01","S","1","Hormone Biosynthesis Metabolism and Mechanism of Action",3,11],["S03","S","3","The Uterus Endometrial Physiology and Menstruation",3,11],["S12","S","12","Hirsutism",3,12],["S18","S","16","Transgender Endocrinology",3,10],["N13","N","13","Endometriosis",3,9],["G12","G","12","Genetic Screening and Diagnosis",3,9],["S29","S","32","Fertility Preservation",3,8],["G22","G","22","Vaginal Birth After Cesarean Delivery",3,10],["S13","S","13","Reproduction and the Adrenal",3,8],["N25","N","25","Preoperative Evaluation and Postoperative Management",3,9],["G15","G","15","Operative Vaginal Delivery",3,9],["G28","G","28","Amniotic Fluid Disorders",3,9],["G03","G","3","Maternal Physiology",3,9],["G50","G","50","Thromboembolic Disorders in Pregnancy",3,8],["G57","G","57","Maternal and Perinatal Viral Infection in Pregnancy",3,8],["G13","G","13","Normal Labor and Delivery",3,9],["S23","S","26","Long-Acting Methods of Contraception",3,7],["G10","G","10","Obstetric Ultrasound: Detection of Fetal Anomalies",4,6],["G44","G","44","Kidney Disease in Pregnancy",4,8],["G40","G","40","Red Cell Alloimmunization",4,7],["G07","G","7","Drugs and Environmental Agents in Pregnancy and Lactation",4,6],["N09","N","9","Pediatric and Adolescent Gynecology",4,6],["G35","G","35","Cervical Insufficiency",4,6],["S31","S","34","Genetics",4,6],["G29","G","29","Late- and Postterm Pregnancy",4,6],["S09","S","9","Normal and Abnormal Growth and Pubertal Development",4,6],["G21","G","21","Cesarean Delivery",4,5],["S24","S","27","Coitally Dependent Methods (barrier)",4,5],["G23","G","23","Placenta Accreta Spectrum",4,5],["G53","G","53","Gastrointestinal Diseases in Pregnancy",4,5],["G58","G","58","Bacterial and Parasitic Infections in Pregnancy",4,5],["N27","N","27","Hysterectomy",4,5],["S14","S","14","Menstruation-Related Disorders",4,5],["S30","S","33","Recurrent Early Pregnancy Loss",4,5],["G46","G","46","Obesity in Pregnancy",4,4],["G48","G","48","Pituitary and Adrenal Disorders in Pregnancy",4,4],["N10","N","10","Adult Gynecology",4,6],["G02","G","2","Fetal Development, Physiology, and Effects on Long-Term Health",4,4],["G49","G","49","Hematologic Complications of Pregnancy",4,4],["G27","G","27","Antepartum Fetal Evaluation",4,5],["G06","G","6","Nutrition During Pregnancy",4,4],["G51","G","51","Collagen Vascular Diseases in Pregnancy",4,3],["G56","G","56","Skin Disease and Pregnancy",4,3],["G33","G","33","Pregnancy Loss",4,3],["G37","G","37","Premature Rupture of the Membranes",4,3],["G52","G","52","Hepatic Disorders During Pregnancy",4,3],["G32","G","32","Trauma in Pregnancy",4,2],["G47","G","47","Thyroid and Parathyroid Diseases in Pregnancy",4,2],["S02","S","2","The Ovary: Embryology and Development",4,3],["G09","G","9","Obstetric Ultrasound: Dating, Imaging, and Growth",4,2],["N17","N","17","Sexuality and Sexual Dysfunction",4,2],["G04","G","4","Maternal-Fetal Immunology",4,2],["G42","G","42","Heart Disease in Pregnancy",4,2],["G54","G","54","Neurologic Disorders in Pregnancy",4,2],["G43","G","43","Respiratory Disease in Pregnancy",4,2],["N28","N","28","Robotics",4,1],["N31","N","31","Anorectal Dysfunction",4,2],["G08","G","8","Substance Use Disorder in Pregnancy",4,1],["G24","G","24","Patient Safety and Quality Measurement in Obstetric Care",4,1],["G16","G","16","Shoulder Dystocia",4,1],["G18","G","18","Obstetric Anesthesia",4,1],["G41","G","41","Maternal Morbidity and Mortality",4,1],["G05","G","5","Preconception and Prenatal Care",5,0],["G11","G","11","Fetal Intervention and Therapy",5,0],["G26","G","26","Pregnancy as a Window to Future Maternal and Child Health",5,0],["G31","G","31","Surgery During Pregnancy",5,0],["G34","G","34","Stillbirth",5,0],["G55","G","55","Malignant Diseases and Pregnancy",5,0],["G59","G","59","Mental Health and Behavioral Disorders in Pregnancy",5,0],["N04","N","4","Clinical Research",5,0],["N21","N","21","Preventive Health Care and Screening",5,0],["N22","N","22","Primary Care",5,0],["S21","S","24","Family Planning, Sterilization, and Abortion",5,0],["S20x","S","18","Reproduction and the Thyroid",5,0],["S17x","S","17","Obesity",5,0]];
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const D=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const add=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return ymd(d)};
+const diff=(a,b)=>Math.round((D(b)-D(a))/864e5);
+const dow=s=>D(s).getDay();
+const weekOf=s=>add(s,-dow(s));
+const mins=t=>{const[h,m]=t.split(':');return h*60+ +m};
+const hhmm=m=>pad(Math.floor(m/60)%24)+':'+pad(m%60);
+const r5=n=>Math.max(5,Math.round(n/5)*5);
+const HOL={'2027-04-21':'ערב פסח','2027-04-22':'פסח','2027-04-28':'שביעי של פסח'};
+const DEF={start:'2027-01-01',exam:'2027-06-02',from:'08:30',to:'22:00',hospFrom:'08:00',hospTo:'16:00',sat:'light',wTime:'morning',strength:3,cardio:2,strMin:75,carMin:35,kcal:2300,protein:150,hosp:{},over:{},known:{},first:[]};
+const GYM0='2026-12-25';
+const EX={A:[['Bench Press',3,'8–10'],['Lat Pulldown',3,'8–12'],['Incline Dumbbell Press',3,'10–12'],['Seated Cable Row',3,'10–12'],['Shoulder Press',2,'10–12'],['Lateral Raises',3,'12–15'],['Biceps Curl',2,'10–12'],['Triceps Rope Pushdown',2,'10–12']],
+B:[['Squat / Hack Squat',3,'8–10'],['Romanian Deadlift',3,'8–10'],['Leg Press',3,'10–12'],['Leg Curl',3,'10–12'],['Leg Extension',2,'12–15'],['Calf Raises',3,'15–20'],['Cable Crunch',3,'12–15'],['Hanging Knee Raises',3,'10–12'],['Plank',3,'45 שניות']],
+C:[['Incline Bench Press',3,'8–10'],['Pull-ups / Lat Pulldown',3,'8–12'],['Bulgarian Split Squat',3,'10 לכל רגל'],['Chest Supported Row',3,'10–12'],['Hip Thrust',3,'10–12'],['Cable Fly',2,'12–15'],['Lateral Raises',3,'12–15'],['Hammer Curl',2,'12'],['Overhead Triceps Extension',2,'12'],['Cable Crunch',3,'12–15'],['Hanging Knee Raises',3,'10–12'],['Plank',3,'45 שניות']]};
+const WN={A:'אימון A: פלג גוף עליון',B:'אימון B: רגליים ובטן',C:'אימון C: גוף מלא',walk:'הליכה'};
+const phase=d=>{const w=Math.floor(diff(GYM0,d)/7);return w<=0?[2,'4 חזרות ברזרבה']:w===1?[2,'3 חזרות ברזרבה']:w===2?[9,'2–3 חזרות ברזרבה']:[9,'1–2 חזרות ברזרבה']};
+const EFF={1:300,2:220,3:140,4:60,5:30};
+const STEPS={1:[['pre',.1],['read',.65],['check',.25]],4:[['check',.5],['read',.5]],5:[['read',1]]};
+STEPS[2]=STEPS[3]=STEPS[1];
+const isShift=e=>e.kind?e.kind==='shift':/תורן|תורנות|מיון/.test(e.title)&&(new Date(e.end)-new Date(e.start))>=18*36e5;
+const isClinic=e=>e.kind==='clinic'||e.kind==='moked'||/מרפא|מוקד/.test(e.title);
+/* state: {set, days:{date:{items:[]}}, events:[]}, now: Date */
+function build(CH,S,now){
+ const set={...DEF,...S.set},today=ymd(now),nowM=now.getHours()*60+now.getMinutes();
+ const learnEnd=add(set.exam,-44),byId={};CH.forEach((c,i)=>byId[c[0]]={id:c[0],book:c[1],num:c[2],title:c[3],tier:c[4],q:c[5],rank:i+1});
+ const shifts={},ev={},months={};
+ for(const e of S.events||[]){if(!e.start)continue;const s=ymd(new Date(e.start.length>10?e.start:D(e.start)));
+  if(isShift(e)){shifts[s]=e;months[s.slice(0,7)]=1;continue}
+  (ev[s]=ev[s]||[]).push(e)}
+ /* progress from the log */
+ const pr={};for(const id in byId)pr[id]={pre:0,read:0,check:0,rq:0,at:null};
+ for(const id in set.known)if(pr[id])Object.assign(pr[id],{pre:1,read:1,check:1,at:set.known[id]});
+ let mocks=0,lastMock=null;const log=S.days||{};
+ for(const d of Object.keys(log).sort())for(const it of log[d].items||[]){
+  if(it.ch&&pr[it.ch]&&it.f){const p=pr[it.ch];p[it.step]=Math.min(1,p[it.step]+it.f);if(it.step==='read'&&p.read>.97)p.read=1;if(it.step==='check')p.at=p.at||d}
+  if(it.k==='requiz')(it.chs||[]).forEach(c=>{if(pr[c])pr[c].rq++});
+  if(it.k==='mock'){mocks++;lastMock=d}}
+ const done=id=>STEPS[byId[id].tier].every(([s])=>pr[id][s]>=1);
+ const type=d=>{if(set.over[d])return set.over[d];
+  if(shifts[d])return'shift';if(set.hosp[weekOf(d)]===d)return'hosp';if(shifts[add(d,-1)])return'post';
+  if(d<set.start)return'pre';
+  if(hospDay(weekOf(d)).date===d)return'hosp';
+  if(diff(d,set.exam)<=3)return'light';
+  if(HOL[d])return'light';
+  if(dow(d)===6)return set.sat;
+  if(shifts[add(d,1)])return'eve';
+  if(dow(d)===5)return'half';return'full'};
+ function hospDay(w){const v=set.hosp[w];if(v)return{date:v==='none'?null:v,known:true};
+  for(let i=0;i<7;i++)if(shifts[add(w,i)])return{date:add(w,i),known:false,shift:true};return{date:null,known:false}}
+ const isWork=e=>isClinic(e);
+ const evs=d=>(ev[d]||[]).map(e=>{if(e.start.length<=10)return{t:e.title,all:1};const a=new Date(e.start),b=new Date(e.end),s=a.getHours()*60+a.getMinutes();
+   return{t:e.title,s,e:ymd(b)===d?b.getHours()*60+b.getMinutes():1440,work:isWork(e)}}).sort((a,b)=>(a.s||0)-(b.s||0));
+ const busyOf=(d,ty)=>{const b=evs(d).filter(e=>!e.all).map(e=>[e.s-30,e.e+30]);
+  if(ty==='hosp')b.push([mins(set.hospFrom)-45,mins(set.hospTo)+45]);
+  if(ty==='post')b.push([0,15*60]);return b};
+ const base={full:300,half:170,eve:0,hosp:0,light:0,post:0,shift:0,off:0,pre:0};
+ const cap=(d,ty)=>{let c=base[ty];if(!c)return 0;let lost=0;const a=mins(set.from),z=ty==='half'?14*60:18*60;
+  for(const[x,y]of busyOf(d,ty))lost+=Math.max(0,Math.min(y,z)-Math.max(x,a));return r5(Math.max(0,c-lost*.8))};
+ /* workouts: A, B, C in turn, at least 48 h apart, never on or after a shift */
+ const W={};{let lastS=null,lastK='C';const cs={},cw={};
+  for(const d of Object.keys(log).sort())for(const it of log[d].items||[])if(it.k==='workout'){const w=weekOf(d);if(it.kind==='walk')cw[w]=(cw[w]||0)+1;else{cs[w]=(cs[w]||0)+1;lastS=d;lastK=it.kind==='F'?'C':it.kind}}
+  for(let d=today;d<set.exam;d=add(d,1)){const t=type(d),w=weekOf(d);if(['shift','post','off','hosp'].includes(t)||((log[d]||{}).items||[]).some(i=>i.k==='workout'))continue;
+   if(diff(d,set.exam)>3&&(cs[w]||0)<set.strength&&(!lastS||diff(lastS,d)>=2)){lastK={A:'B',B:'C',C:'A'}[lastK];W[d]=lastK;lastS=d;cs[w]=(cs[w]||0)+1}
+   else if((cw[w]||0)<set.cardio&&!shifts[add(d,1)]){W[d]='walk';cw[w]=(cw[w]||0)+1}}}
+ const wMin=(d,k)=>k==='walk'?set.carMin:phase(d)[0]===2?60:set.strMin+15;
+ const early=d=>W[d]&&W[d]!=='walk'&&set.wTime==='morning';
+ /* queue and pace */
+ const order=[...set.first.filter(i=>byId[i]),...CH.map(c=>c[0]).filter(i=>!set.first.includes(i))].filter(i=>!done(i));
+ const need=order.reduce((t,id)=>t+STEPS[byId[id].tier].reduce((a,[s,f])=>a+EFF[byId[id].tier]*f*(1-pr[id][s]),0),0);
+ const loggedNew=((log[today]||{}).items||[]).reduce((t,i)=>t+(i.f?i.min||0:0),0);
+ const cap2=(d,ty)=>{const c=cap(d,ty);return c&&early(d)?r5(Math.max(0,c-Math.max(0,420+wMin(d,W[d])+30-mins(set.from))*.8)):c};
+ let have=0;const first=today>set.start?today:set.start;
+ const known=d=>months[d.slice(0,7)];
+ for(let d=first;d<=learnEnd;d=add(d,1)){const c=cap2(d,type(d));have+=known(d)?c:c*.68}
+ have=Math.max(0,have-loggedNew);
+ const ratio=need?have/need:9,scale=Math.max(.6,Math.min(1,ratio*.97));
+ const q=order.map(id=>({id,segs:STEPS[byId[id].tier].map(([s,f])=>({s,left:1-pr[id][s],m:EFF[byId[id].tier]*f*scale})).filter(x=>x.left>.001)}));
+ const plan={},finish={};const rqs={};for(const id in pr)if(pr[id].at&&byId[id].q)rqs[id]={at:pr[id].at,n:pr[id].rq};
+ let nextMock=mocks,lm=lastMock,credit=0;
+ for(let d=today;d<=set.exam;d=add(d,1)){
+  const ty=d===set.exam?'exam':type(d),items=((log[d]||{}).items||[]),has=k=>items.some(i=>i.k===k);
+  const T=[];const left=diff(d,set.exam);const w=W[d];const examPhase=d>learnEnd;
+  const cards=(min,sub)=>{if(!has('cards'))T.push({k:'cards',min,t:'כרטיסיות ב־DUAL',sub})};
+  const noNew=left<=32;
+  const cardSub=noNew?'חזרות בלבד, בלי כרטיסיות חדשות':'קודם חזרות, אחר כך חדשות מפרקים שכבר קראת';
+  const due=()=>Object.keys(rqs).filter(i=>rqs[i].n<2&&d>=add(rqs[i].at,rqs[i].n?30:7)).sort((a,b)=>byId[a].rank-byId[b].rank);
+  const requiz=(min,sub)=>{if(has('requiz')||has('mock'))return;const c=due().slice(0,min>=60?6:4);c.forEach(i=>rqs[i].n++);
+   T.push({k:'requiz',min,t:'שאלות חוזרות מעורבות',chs:c,sub:sub||(c.length?'':q.length?'אין עדיין חזרות שהגיע מועדן. שאלות מהפרק: '+byId[q[0].id].title:'שאלות מכל הפרקים')})};
+  let workout=()=>{if(w&&!has('workout'))T.push({k:'workout',kind:w,min:wMin(d,w),t:WN[w],sub:w==='walk'?'קצב שמאפשר לנהל שיחה':(phase(d)[0]===2?'2 סטים לתרגיל':'מלוא הסטים')+', '+phase(d)[1]+'. בסוף 15 דקות הליכה בשיפוע'})};
+  if(early(d)&&ty!=='pre')workout();
+  if(ty==='pre'){cards(30,'חימום לפני תחילת התקופה');requiz(20,'שאלות קצרות, בלי לחץ')}
+  else if(ty==='shift'){cards(20,'רק אם שקט. בלי חומר חדש')}
+  else if(ty==='post'){cards(25,'רק מה שהגיע מועדו. בלי חדשות');if(!has('workout'))T.push({k:'workout',kind:'walk',min:20,t:'הליכה קצרה',sub:'רק אם נח לך. לא אימון כוח אחרי תורנות'})}
+  else if(ty==='hosp'){cards(40,cardSub);requiz(25)}
+  else if(ty==='off'||ty==='exam'){if(ty==='off')cards(20,'חזרות בלבד')}
+  else if(ty==='light'){cards(left<=3?30:45,cardSub);if(left>3||left===3)requiz(30,left===3?'טעויות אחרונות, ואז לעצור':'')}
+  else if(examPhase){
+   const mockOk=(ty==='full')&&left>=10&&(!lm||diff(lm,d)>=4)&&nextMock<7&&!evs(d).some(e=>!e.all&&e.s<17*60);
+   if(!mockOk)cards(45,cardSub);
+   if(has('mock')){}else if(mockOk){nextMock++;lm=d;const lastOne=nextMock===7||left<=15;
+    T.push({k:'mock',min:225,t:nextMock===1?'מבחן מלא: 2024 מועד ב׳':lastOne?'מבחן מלא: 2025':'מבחן מלא מעורב '+(nextMock-1),sub:'150 שאלות בזמן אמת, ברצף'});if(lastOne)nextMock=7;cards(45,cardSub)}
+   else{if(lm&&diff(lm,d)<=2&&!has('review')&&!has('review2'))T.push({k:'review',min:ty==='full'?150:90,split:1,t:'תחקיר המבחן',sub:'כל טעות: לא ידעתי, קראתי לא נכון או שיניתי תשובה'});
+    else if(!has('weak')&&!has('weak2')&&ty!=='eve')T.push({k:'weak',min:ty==='full'?150:90,split:1,t:'פרקים חלשים',sub:left<=10?'כל שאלה שאי פעם טעית בה':'לפי מסך ההתקדמות ב־DUAL'});
+    requiz(60)}}
+  else{cards(60,cardSub);if(ty==='eve')requiz(due().length?90:60);else requiz(ty==='half'?30:40)}
+  if(!T.some(t=>t.k==='workout')&&ty!=='shift')workout();
+  {const i=T.findIndex(t=>t.k==='mock');if(i>0)T.unshift(T.splice(i,1)[0])}
+  /* place on the clock */
+  const start=early(d)&&T[0]&&T[0].k==='workout'?Math.max(420,mins(set.from)-T[0].min-30):ty==='pre'||ty==='hosp'?17*60:ty==='post'?15*60+30:mins(set.from);
+  const end=mins(set.to);let cur=start;if(d===today)cur=Math.max(cur,Math.ceil(nowM/5)*5);
+  const busy=busyOf(d,ty);const lunch=!['shift','post','hosp','pre','off','exam'].includes(ty)?[[750,795]]:[];
+  const taken=busy.concat(lunch);const out=[];
+  const free=(from)=>{let g=[],c=from;const b=taken.concat(out.map(o=>[o.s,o.e+(o.min>=45?10:5)])).sort((x,y)=>x[0]-y[0]);for(const[x,y]of b){if(x>c)g.push([c,Math.min(x,end)]);c=Math.max(c,y)}if(c<end)g.push([c,end]);return g.filter(x=>x[1]-x[0]>=5)};
+  const put=(t,from)=>{for(const[a,b]of free(from))if(b-a>=t.min){out.push({...t,s:a,e:a+t.min});return a+t.min}return null};
+  const loose=[];const later=[];
+  if(ty==='shift')T.forEach(t=>loose.push(t));
+  else{for(const t of T){if((t.k==='requiz'&&(ty==='full'||ty==='half')&&!examPhase)||(t.k==='workout'&&t!==T[0]&&!['post','pre'].includes(ty))){later.push(t);continue}
+    if(t.split){let m=t.min,n=0;while(m>=15){const p=Math.min(m,75);const x=put({...t,min:p,k:t.k+(n?n+1:''),t:t.t+(t.min>75?' '+(n+1)+'/'+Math.ceil(t.min/75):'')},cur);if(x==null){loose.push({...t,min:m});break}m-=p;n++}}
+    else{const x=put(t,cur);if(x==null)loose.push(t);else if(t.k==='workout'&&T[0]===t&&d!==today)cur=Math.max(cur,x+30)}}
+   /* chapters */
+   let c=examPhase&&!q.length?0:cap2(d,ty);if(examPhase)c=Math.min(c,T.some(t=>t.k==='mock')?0:90);
+   if(!known(d)&&!examPhase){c=r5(c*.68+credit);credit=0}
+   if(d===today)c=Math.max(0,Math.min(c-loggedNew,free(cur).reduce((a,g)=>a+g[1]-g[0]-10,0)-later.filter(t=>t.k!=='workout').reduce((a,t)=>a+t.min+10,0)));
+   while(c>=10&&q.length){const h=q[0],g=h.segs[0];if(!g){q.shift();continue}
+    let need=g.left*g.m,p=Math.min(need,c,g.s==='read'?75:90);if(need-p<12)p=need;const whole=g.s!=='read';
+    if(whole&&need>c+20)break;if(whole)p=need;
+    if(p<5&&g.s==='read'&&need>5)break;
+    const f=p/g.m,mm=r5(p),ch=byId[h.id];
+    const x=put({k:'ch:'+h.id+':'+g.s+':'+Math.round((1-g.left)*100),ch:h.id,step:g.s,f:+f.toFixed(4),min:mm,t:ch.title},cur);
+    if(x==null)break;
+    g.left-=f;c-=mm;if(g.left<.03){h.segs.shift();if(!h.segs.length){finish[h.id]=d;if(byId[h.id].q)rqs[h.id]={at:d,n:0};q.shift()}}}
+   if(!examPhase&&!q.length&&c>=60&&!has('weak')){let n=0;while(c>=30&&n<2){const p=Math.min(75,c);if(put({k:'weak'+(n?2:''),min:p,t:'פרקים חלשים',sub:'סיימת את כל הפרקים. חיזוק לפי מסך ההתקדמות ב־DUAL'},cur)==null)break;c-=p;n++}}
+   for(const t of later)if(put(t,cur)==null)loose.push(t)}
+  if(!has('food')&&ty!=='exam')loose.push({k:'food',min:0,t:'תזונה: '+set.kcal.toLocaleString('en-US')+' קלוריות, '+set.protein+' גרם חלבון'});
+  if(!has('steps')&&!['exam','shift'].includes(ty))loose.push({k:'steps',min:0,t:'8,000–10,000 צעדים',sub:'כולל ההליכות של היום'});
+  if(!has('body')&&ty!=='exam'&&([0,2,4].includes(dow(d))||d==='2026-12-26'))loose.push({k:'body',min:0,t:dow(d)===0||d==='2026-12-26'?'שקילה והיקף בטן בבוקר':'שקילה בבוקר',sub:'לפני האוכל. היקף בגובה הטבור, בטן רפויה'});
+  for(const e of evs(d))if(!e.all)out.push({ev:1,work:e.work,t:e.t,s:e.s,e:e.e,min:e.e-e.s});
+  if(lunch.length&&!(d===today&&nowM>795)&&!evs(d).some(e=>!e.all&&e.s<795&&e.e>750))out.push({k:'lunch',rest:1,t:'ארוחת צהריים',s:750,e:795,min:45});
+  if(ty==='hosp')out.push({ev:1,work:1,t:'יום בבית החולים',s:mins(set.hospFrom),e:mins(set.hospTo)});
+  if(ty==='shift')out.push({ev:1,work:1,t:shifts[d]?shifts[d].title:'תורנות',s:480,e:1440});
+  if(ty==='post')out.push({ev:1,rest:1,t:'שינה והתאוששות',s:540,e:840});
+  out.sort((a,b)=>a.s-b.s);
+  plan[d]={ty,items:out,loose,allday:evs(d).filter(e=>e.all).map(e=>e.t),known:!!known(d)}}
+ return{set,today,byId,pr,done,plan,finish,ratio,scale,need,have,learnEnd,hospDay,type,shifts,evs,left:q.map(x=>x.id),known,lastShiftMonth:Object.keys(months).sort().pop()}}
+
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const DN=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'],BK={G:'Gabbe',N:'Novak',S:'Speroff'};
+const TY={full:'יום לימוד מלא',half:'חצי יום לימוד',eve:'ערב תורנות: בלי קריאה חדשה',shift:'תורנות',post:'אחרי תורנות',hosp:'יום בבית החולים',light:'יום קל',off:'יום חופשי',pre:'לפני תחילת התקופה',exam:'יום המבחן'};
+const FOOD={full:'70 גרם שומן, 270–295 גרם פחמימות. חלבון בכל ארוחה.',half:'70 גרם שומן, 270–295 גרם פחמימות. חלבון בכל ארוחה.',eve:'להכין קופסאות לתורנות וללכת לישון מוקדם.',shift:'ארוחות מסודרות מהבית ושתייה, החלבון מחולק לאורך היום.',post:'ארוחה קלה לפני השינה וארוחה מלאה אחריה.',hosp:'ארוחה מהבית לצהריים, חלבון בכל ארוחה.',light:'לבשל מראש לשבוע הקרוב.',off:'חלבון בכל ארוחה.',pre:'חלבון בכל ארוחה, 30–40 גרם אחרי אימון.',exam:''};
+const STEP={pre:'שאלות לפני קריאה, בלי לבדוק תשובות',read:'קריאה, ואז לסגור את הספר ולשחזר',check:'שאלות הפרק עם הסברים. כל טעות הופכת לכרטיסייה'};
+const SH={pre:'שאלות פתיחה',read:'קריאה',check:'בדיקה'};
+const S={set:{},days:{},events:[],gym:{ex:{},body:{}}};let P,view='day',sel=ymd(new Date()),ready=false;
+const dm=s=>D(s).getDate()+'.'+(D(s).getMonth()+1);
+const cls=x=>x.ch?'ch':x.k==='cards'?'cards':x.k==='workout'?'gym':x.work?'work':x.ev||x.rest||['food','steps','body'].includes(x.k)?'rest':'q';
+const label=x=>x.ch?(SH[x.step]||'')+': <bdi dir="ltr">'+esc(x.t)+'</bdi>':esc(x.t);
+const note=t=>{$('note').textContent=t||''};
+const setS=o=>{S.set={...S.set,...o};save('plan/settings',S.set);render()};
+function tick(d,x){const day=S.days[d]||{items:[]};const n=new Date();const e={k:x.k,t:x.t,at:hhmm(n.getHours()*60+n.getMinutes())};for(const k of['ch','step','f','min','kind','chs'])if(x[k]!==undefined)e[k]=x[k];
+ S.days[d]={items:[...day.items,e]};save('days/'+d,S.days[d]);render()}
+function untick(d,i){const a=S.days[d].items.slice();a.splice(i,1);S.days[d]={items:a};save('days/'+d,S.days[d]);render()}
+function hospBox(w){const h=P.hospDay(w);if(add(w,6)<P.set.start||w>P.set.exam)return'';
+ const msg=h.known?'יום בית החולים השבוע:':h.shift?'כנראה תגיע לבית החולים ביום התורנות, '+DN[dow(h.date)]+'. לשנות?':'באיזה יום אתה בבית החולים בשבוע הזה?';
+ return'<div class="msg"><p>'+msg+' <span class="mut sm">שבוע '+dm(w)+' עד '+dm(add(w,6))+'</span></p><div class="pick">'+DN.map((n,i)=>'<button data-h="'+add(w,i)+'" data-w="'+w+'" aria-pressed="'+(h.date===add(w,i))+'">'+n+'</button>').join('')+'<button data-h="none" data-w="'+w+'" aria-pressed="'+(h.known&&!h.date)+'">לא השבוע</button></div></div>'}
+let shown=[];
+function gymBox(d,k){const L=EX[k];if(!L)return'';const n=phase(d)[0],can=d<=P.today;
+ return'<details class="ex"'+(d===P.today?' open':'')+'><summary>'+L.length+' תרגילים</summary>'+L.map(([e,s,rp])=>{const h=S.gym.ex[e]||{},pv=Object.keys(h).filter(x=>x<d).sort().pop();return'<div class="exr"><div><bdi dir="ltr">'+esc(e)+'</bdi><div class="sm mut">'+Math.min(s,n)+' סטים × '+rp+(pv?'. בפעם הקודמת: '+esc(h[pv]):'')+'</div></div>'+(can?'<input data-gx="'+esc(e)+'" value="'+esc(h[d]||'')+'" placeholder="ק״ג × חזרות" aria-label="תוצאה: '+esc(e)+'">':'')+'</div>'}).join('')+'<p class="sm mut">הגעת לגבול העליון של החזרות בכל הסטים, בטכניקה טובה? בפעם הבאה 2.5–5% יותר.</p></details>'}
+function bodyBox(d){const b=S.gym.body[d]||{},ks=Object.keys(S.gym.body).filter(x=>S.gym.body[x].w&&x<=d).sort(),wk=ks.filter(x=>diff(x,d)<7),wa=Object.keys(S.gym.body).filter(x=>S.gym.body[x].waist&&x<d).sort().pop();
+ const av=wk.length?(wk.reduce((a,x)=>a+ +S.gym.body[x].w,0)/wk.length).toFixed(1):'';
+ return(d<=P.today?'<div class="pick body"><label>משקל, ק״ג<input type="number" step="0.1" inputmode="decimal" data-bd="w" value="'+esc(b.w||'')+'"></label><label>היקף בטן, ס״מ<input type="number" step="0.5" inputmode="decimal" data-bd="waist" value="'+esc(b.waist||'')+'"></label></div>':'')+'<div class="sm mut">'+[av?'ממוצע השבוע: '+av+' ק״ג':'',wa?'היקף קודם: '+esc(S.gym.body[wa].waist)+' ס״מ':''].filter(Boolean).join('. ')+'</div>'}
+function dayV(){const d=sel,p=P.plan[d],log=((S.days[d]||{}).items||[]);shown=[];const t=P.today;
+ let h=(d===t?welcome():'')+'<div class="bar"><div><button data-go="'+add(d,-1)+'" aria-label="היום הקודם">→</button><h2>'+(d===t?'היום, ':'')+'יום '+DN[dow(d)]+' '+dm(d)+'</h2><button data-go="'+add(d,1)+'" aria-label="היום הבא">←</button></div><div>'+(d!==t?'<button data-go="'+t+'">חזרה להיום</button>':'');
+ if(p&&p.ty!=='exam')h+='<select id="over" aria-label="סוג היום"><option value="">אוטומטי: '+TY[p.ty]+'</option>'+['full','half','light','off','hosp','shift','post'].map(k=>'<option value="'+k+'"'+(P.set.over[d]===k?' selected':'')+'>'+TY[k]+'</option>').join('')+'</select>';
+ h+='</div></div>';
+ if(dow(t)===6&&d===t)h+=hospBox(add(t,1));
+ if(p&&p.allday.length)h+='<p class="mut">אירועים: '+p.allday.map(esc).join(', ')+'</p>';
+ if(p&&!p.known&&!['pre','exam'].includes(p.ty))h+='<p class="mut sm">לא הוזנו תורנויות לחודש הזה, אז היום הזה הוא הערכה.</p>';
+ const row=(x,o)=>'<div class="t'+(o.done?' done':'')+'"><time>'+o.time+'</time><i class="c-'+cls(x)+'"></i><div><div class="n">'+label(x)+'</div><div class="sm mut">'+[x.min?x.min+' דקות':'',x.step?STEP[x.step]:'',esc(x.sub||'')].filter(Boolean).join('. ')+'</div>'+(x.chs&&x.chs.length?'<div class="sm mut"><bdi dir="ltr">'+x.chs.map(c=>esc((P.byId[c]||{}).title||'')).join('; ')+'</bdi></div>':'')+(x.k==='workout'?gymBox(d,x.kind):x.k==='body'?bodyBox(d):'')+'</div>'+(o.btn||'<span></span>')+'</div>';
+ h+=log.map((x,i)=>row(x,{done:1,time:esc(x.at||''),btn:'<button class="tick" data-un="'+i+'" aria-label="בטל סימון">✓</button>'})).join('');
+ if(p){const can=d<=t;h+=p.items.map(x=>{if(x.ev||x.rest)return row(x,{time:hhmm(x.s)});shown.push(x);return row(x,{time:hhmm(x.s),btn:can?'<button class="tick" data-tk="'+(shown.length-1)+'" aria-label="סמן שבוצע">✓</button>':''})}).join('');
+  h+=p.loose.map(x=>{shown.push(x);if(x.k==='food')x.sub=FOOD[p.ty];return row(x,{time:'גמיש',btn:can?'<button class="tick" data-tk="'+(shown.length-1)+'" aria-label="סמן שבוצע">✓</button>':''})}).join('');
+  if(p.ty==='exam')h+='<h2>יום המבחן. בהצלחה!</h2>'}
+ else if(!log.length)h+='<p class="mut">'+(d<t?'לא סומן כלום ביום הזה. מה שלא בוצע כבר שובץ מחדש.':'אין תוכנית אחרי המבחן.')+'</p>';
+ return h+'<p><a href="https://dualmd.com" target="_blank" rel="noopener" style="color:var(--main)">פתיחת DUAL</a></p>'}
+function weekV(){const w=weekOf(sel);let h='<div class="bar"><div><button data-go="'+add(w,-7)+'" aria-label="השבוע הקודם">→</button><h2>'+dm(w)+' עד '+dm(add(w,6))+'</h2><button data-go="'+add(w,7)+'" aria-label="השבוע הבא">←</button></div></div>'+hospBox(w)+eventsBox(w);
+ h+='<div class="hrs"><span></span><div><span>07</span><span>11</span><span>15</span><span>19</span><span>23</span></div></div>';
+ for(let i=0;i<7;i++){const d=add(w,i),p=P.plan[d],log=(S.days[d]||{}).items||[];let bars='',sum;
+  if(p){bars=p.items.map(x=>{const a=Math.max(420,x.s),b=Math.min(1380,x.e);return b>a?'<i class="c-'+cls(x)+'" style="inset-inline-start:'+(a-420)/9.6+'%;width:'+(b-a)/9.6+'%"></i>':''}).join('');
+   const cs=[...new Set(p.items.filter(x=>x.ch).map(x=>x.t))],ex=p.items.filter(x=>x.k==='mock'||(x.ev&&x.work&&p.ty!=='shift'&&p.ty!=='hosp')).map(x=>x.t);
+   const wk=p.items.concat(p.loose).find(x=>x.k==='workout');
+   sum='<span class="mut">'+TY[p.ty]+(ex.length?', '+esc(ex.join(', ')):'')+(wk&&p.ty!=='post'?', '+esc(wk.t):'')+'</span>'+(cs.length?'<br><bdi dir="ltr">'+esc(cs.join('; '))+'</bdi>':'')}
+  else sum='<span class="mut">'+(log.length?'בוצעו '+log.length+' משימות':d<P.today?'לא סומן כלום':'אחרי המבחן')+'</span>';
+  if(p&&log.length)sum+='<span class="mut">, בוצעו '+log.length+'</span>';
+  h+='<button class="day'+(d===P.today?' now':'')+'" data-open="'+d+'"><span><b>'+DN[i]+'</b><span class="mut">'+dm(d)+'</span></span><span><span class="tl" style="display:block">'+bars+'</span><span class="sum" style="display:block">'+sum+'</span></span></button>'}
+ return h+'<div class="key">'+[['cards','כרטיסיות'],['ch','פרק'],['q','שאלות ומבחנים'],['gym','אימון'],['work','עבודה'],['rest','מנוחה, ארוחה ואחר']].map(k=>'<span style="--k:var(--'+k[0]+')">'+k[1]+'</span>').join('')+'</div>'}
+function chapV(){const n=CH.filter(c=>P.done(c[0])).length;let h='<div class="bar"><h2>'+n+' מתוך '+CH.length+' פרקים</h2></div><p class="mut">הסדר לפי שכיחות במבחני 2020 עד 2025. סמן פרקים שכבר למדת, והלו״ז יתקצר בהתאם.</p>';
+ const nm=['','מתחילים כאן','ליבה','תפוקה יציבה','תפוקה נמוכה','לא נשאלו בשבעת המבחנים'];let last=0;
+ CH.forEach((c,i)=>{const id=c[0],pr=P.pr[id],dn=P.done(id);if(c[4]!==last){last=c[4];h+='<h3>'+nm[last]+'</h3>'}
+  const pct=Math.round(STEPS[c[4]].reduce((a,[s,f])=>a+f*pr[s],0)*100);
+  h+='<div class="li"><span class="mut">'+(i+1)+'</span><div><bdi dir="ltr" style="font-weight:500">'+esc(c[3])+'</bdi><div class="sm mut">'+BK[c[1]]+' '+c[2]+', '+c[5]+' שאלות עבר, '+(dn?'הושלם':P.finish[id]?'צפוי להסתיים ב־'+dm(P.finish[id]):'לא נכנס לתוכנית')+'</div>'+(pct?'<div class="meter"><i style="width:'+pct+'%"></i></div>':'')+'</div><div class="pick">'+(dn&&!P.set.known[id]?'':'<button data-kn="'+id+'" aria-pressed="'+!!P.set.known[id]+'">למדתי</button>')+(dn?'':'<button data-fi="'+id+'" aria-pressed="'+(P.set.first[0]===id)+'">הבא בתור</button>')+'</div></div>'});return h}
+function setV(){const s=P.set,f=(k,l,t)=>'<label>'+l+'<input id="s-'+k+'" data-s="'+k+'" type="'+t+'" value="'+esc(s[k])+'"'+(t==='number'?' min="0" inputmode="numeric"':'')+'></label>',o=(k,l,a)=>'<label>'+l+'<select id="s-'+k+'" data-s="'+k+'">'+a.map(x=>'<option value="'+x[0]+'"'+(s[k]===x[0]?' selected':'')+'>'+x[1]+'</option>').join('')+'</select></label>',a=(k,l)=>'<label class="w">'+l+'<textarea id="s-'+k+'" data-s="'+k+'">'+esc(s[k])+'</textarea></label>';
+ return'<h2>הגדרות</h2><p class="mut">כל שינוי נשמר מיד ומעדכן את כל הימים הבאים.</p><form><h3 class="w">תקופת הלימוד</h3>'+f('start','תחילת התקופה','date')+f('exam','תאריך המבחן','date')+f('from','תחילת לימוד ביום','time')+f('to','סוף היום','time')+o('sat','שבת',[['light','קלה: חזרות ושאלות'],['half','חצי יום לימוד'],['full','יום מלא'],['off','חופש']])+'<h3 class="w">יום בבית החולים, בלי תורנות</h3>'+f('hospFrom','משעה','time')+f('hospTo','עד שעה','time')+'<h3 class="w">אימונים</h3>'+f('strength','אימוני כוח בשבוע','number')+f('strMin','דקות לאימון כוח, בלי ההליכה','number')+f('cardio','הליכות בשבוע','number')+f('carMin','דקות להליכה','number')+o('wTime','מתי',[['morning','בוקר, לפני הלימוד'],['evening','אחרי הלימוד']])+'<h3 class="w">תזונה</h3>'+f('kcal','קלוריות ביום','number')+f('protein','גרם חלבון ביום','number')+'</form>'+dataBox()}
+function render(){if(!ready)return;{const a=document.activeElement;if(a&&(a.dataset.gx||a.dataset.bd)&&$('out').contains(a))return}P=build(CH,S,new Date());
+ $('cd').textContent=Math.max(0,diff(P.today,P.set.exam));const n=P.left.length,r=P.ratio;
+ const fin=Object.values(P.finish).sort().pop();
+ $('pace').textContent=CH.every(c=>P.done(c[0]))?'כל הפרקים הושלמו. עכשיו חזרות ומבחנים.':P.today>P.learnEnd?'תקופת המבחנים המלאים. נשארו פרקים פתוחים: '+CH.filter(c=>!P.done(c[0])).length+'.':n?'צפוף מדי: '+n+' פרקים לא נכנסים עד המבחנים המלאים. הם האחרונים בדירוג.':r>=1.03?'בקצב. כל הפרקים צפויים להסתיים עד '+dm(fin)+', והמבחנים המלאים מתחילים ב־'+dm(add(P.learnEnd,1))+'.':'צפוף: הזמן לכל פרק קוצר ב־'+Math.round((1-P.scale)*100)+'% כדי להספיק הכול עד '+dm(P.learnEnd)+'.';
+ document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
+ if(view==='set'&&$('out').contains(document.activeElement)&&document.activeElement.dataset.s)return;
+ $('out').innerHTML={day:dayV,week:weekV,chap:chapV,set:setV}[view]()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!ready)return;const x=b.dataset;
+ if(x.v){view=x.v;document.activeElement.blur();render()}
+ else if(x.go){sel=x.go;render()}else if(x.open){sel=x.open;view='day';render();scrollTo(0,0)}
+ else if(x.tk!==undefined)tick(sel,shown[+x.tk]);else if(x.un!==undefined)untick(sel,+x.un);
+ else if(x.h){const h={...P.set.hosp};if(h[x.w]===x.h)delete h[x.w];else h[x.w]=x.h;setS({hosp:h})}
+ else if(x.kn){const k={...P.set.known};k[x.kn]?delete k[x.kn]:k[x.kn]=P.today;setS({known:k})}
+ else if(x.fi){setS({first:P.set.first[0]===x.fi?P.set.first.slice(1):[x.fi,...P.set.first.filter(i=>i!==x.fi)].slice(0,20)})}});
+document.addEventListener('submit',e=>e.preventDefault());
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.gx||t.dataset.bd){const g=JSON.parse(JSON.stringify(S.gym)),v=t.value.trim().slice(0,60);const o=t.dataset.gx?(g.ex[t.dataset.gx]=g.ex[t.dataset.gx]||{}):(g.body[sel]=g.body[sel]||{}),k=t.dataset.gx?sel:t.dataset.bd;if(v)o[k]=v;else delete o[k];S.gym=g;save('plan/gym',g);return}
+ if(t.id==='over'&&t.value==='shift'){addShift(sel);const o={...P.set.over};delete o[sel];setS({over:o})}
+ else if(t.id==='over'){const o={...P.set.over};t.value?o[sel]=t.value:delete o[sel];setS({over:o})}
+ else if(t.dataset.s){const k=t.dataset.s;let v=t.value;if(!v&&t.type!=='textarea')return;if(t.type==='number'){const[a,b]={strMin:[20,120],carMin:[10,90],kcal:[1800,4000],protein:[50,250]}[k]||[0,6];v=Math.max(a,Math.min(b,+v||0));t.value=v};if(k==='exam'&&v<=ymd(new Date()))return;setS({[k]:v})}});
+/* standalone app: storage, events, backup. Replaces the hosted parts of page.src.html */
+const KEY='luz-shlav-a/v1',DAY=/^\d{4}-\d\d-\d\d$/,CLK=/^\d\d:\d\d$/,IDS=new Set(CH.map(c=>c[0]));
+let backupAt=null,evOpen=false,evEdit=null;
+const EK={shift:'תורנות',clinic:'מרפאה',moked:'מוקד',other:'אירוע אחר'};
+const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},str=(x,n)=>String(x??'').slice(0,n);
+const pick=(o,ok)=>Object.fromEntries(Object.entries(obj(o)).filter(([k,v])=>ok(k,v)));
+function clean(o){if(!o||o.app!=='luz-shlav-a'||!o.set||!o.days||!Array.isArray(o.events))return null;
+ const ty=Object.keys(TY),set=pick(o.set,(k,v)=>{const d=DEF[k];if(k==='start'||k==='exam')return DAY.test(v);if(['from','to','hospFrom','hospTo'].includes(k))return CLK.test(v);if(k==='sat')return['light','half','full','off'].includes(v);if(k==='wTime')return['morning','evening'].includes(v);return typeof d==='number'&&Number.isFinite(v)});
+ set.hosp=pick(o.set.hosp,(k,v)=>DAY.test(k)&&(v==='none'||DAY.test(v)));set.over=pick(o.set.over,(k,v)=>DAY.test(k)&&ty.includes(v));
+ set.known=pick(o.set.known,(k,v)=>IDS.has(k)&&DAY.test(v));set.first=(Array.isArray(o.set.first)?o.set.first:[]).filter(i=>IDS.has(i));
+ const days={};for(const[d,v]of Object.entries(obj(o.days)))if(DAY.test(d)&&Array.isArray(v&&v.items))days[d]={items:v.items.filter(x=>x&&x.k).map(x=>{const e={k:str(x.k,60),t:str(x.t,200)};if(CLK.test(x.at))e.at=x.at;if(Number.isFinite(x.min))e.min=x.min;if(Number.isFinite(x.f))e.f=x.f;if(IDS.has(x.ch))e.ch=x.ch;if(STEP[x.step])e.step=x.step;if(['A','B','C','F','walk'].includes(x.kind))e.kind=x.kind;if(Array.isArray(x.chs))e.chs=x.chs.filter(i=>IDS.has(i));return e})};
+ const events=o.events.filter(e=>e&&DAY.test(str(e.start,10))&&!isNaN(new Date(e.start))&&!isNaN(new Date(e.end))).map((e,i)=>{const r={id:str(e.id||'e'+i,200),title:str(e.title||'אירוע',200),start:str(e.start,40),end:str(e.end,40)};if(EK[e.kind])r.kind=e.kind;return r});
+ const g=obj(o.gym),gym={ex:{},body:{}};for(const[n,h]of Object.entries(obj(g.ex))){const r=pick(h,k=>DAY.test(k));for(const k in r)r[k]=str(r[k],60);gym.ex[str(n,80)]=r}
+ for(const[d,b]of Object.entries(obj(g.body)))if(DAY.test(d)){const r={};for(const k of['w','waist'])if(+obj(b)[k]>0)r[k]=String(+b[k]);gym.body[d]=r}
+ return{set,days,events,gym}}
+const snapshot=()=>({app:'luz-shlav-a',v:1,at:new Date().toISOString(),backupAt,set:S.set,days:S.days,events:S.events,gym:S.gym});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(snapshot()));note('');return true}catch{note('השמירה במכשיר נכשלה. ייתכן שהאחסון מלא או שהדפדפן במצב פרטי. כדאי לשמור גיבוי עכשיו.');return false}}
+function load(){let raw=null;try{raw=localStorage.getItem(KEY)}catch{note('הדפדפן חוסם שמירה במכשיר, אז השינויים לא יישמרו.');return}
+ if(!raw)return;let o=null,c=null;try{o=JSON.parse(raw);c=clean(o)}catch{}
+ if(!c){try{localStorage.setItem(KEY+'/broken',raw)}catch{}note('הנתונים השמורים לא נקראו. שחזר מגיבוי בהגדרות.');return}
+ Object.assign(S,c);backupAt=o.backupAt||null}
+const empty=()=>!S.events.length&&!Object.keys(S.days).length&&!Object.keys(S.set).length;
+const when=e=>{const d=ymd(new Date(e.start.length>10?e.start:D(e.start)));return{d,a:e.start.length>10?hhmm(new Date(e.start).getHours()*60+new Date(e.start).getMinutes()):'',b:e.end.length>10?hhmm(new Date(e.end).getHours()*60+new Date(e.end).getMinutes()):''}};
+function eventsBox(w){const L=S.events.map(e=>({e,...when(e)})).filter(x=>x.d>=w&&x.d<=add(w,6)).sort((a,b)=>(a.d+a.a).localeCompare(b.d+b.a));
+ const ed=evEdit&&S.events.find(e=>e.id===evEdit),ew=ed&&when(ed),k=ed?(isShift(ed)?'shift':ed.kind||(/מוקד/.test(ed.title)?'moked':/מרפא/.test(ed.title)?'clinic':'other')):'shift';
+ const dd=ed?ew.d:P.today>=w&&P.today<=add(w,6)?P.today:w;
+ return'<section class="evs"><div class="bar"><h3>תורנויות ואירועים</h3>'+(evOpen?'':'<button class="p" data-ax="new">הוספה</button>')+'</div>'+(evOpen?'<form id="evf" class="msg"><label>סוג<select name="kind">'+Object.entries(EK).map(([a,b])=>'<option value="'+a+'"'+(a===k?' selected':'')+'>'+b+'</option>').join('')+'</select></label><label>תאריך<input type="date" name="date" required value="'+dd+'"></label><label data-tm'+(k==='shift'?' hidden':'')+'>התחלה<input type="time" name="a" value="'+(ed&&ew.a||'16:30')+'"></label><label data-tm'+(k==='shift'?' hidden':'')+'>סיום<input type="time" name="b" value="'+(ed&&ew.b||'19:00')+'"></label><label class="w">שם או מקום, לא חובה<input name="title" maxlength="100" value="'+esc(ed?ed.title:'')+'"></label><p class="w sm mut">תורנות נרשמת מ־08:00 ליממה, והיום שאחריה הופך ליום התאוששות.</p><div class="pick w"><button class="p" type="submit">שמירה</button><button type="button" data-ax="cancel">ביטול</button></div></form>':'')+
+ (L.length?L.map(x=>'<div class="evr"><div><b>'+esc(x.e.title)+'</b><div class="sm mut">יום '+DN[dow(x.d)]+' '+dm(x.d)+(isShift(x.e)?', יממה':x.a?', <bdi dir="ltr">'+x.a+'–'+x.b+'</bdi>':', כל היום')+'</div></div><div class="pick">'+(x.a?'<button data-ax="edit" data-id="'+esc(x.e.id)+'">עריכה</button>':'')+'<button data-ax="del" data-id="'+esc(x.e.id)+'">מחיקה</button></div></div>').join(''):'<p class="mut">לא הוזנו אירועים לשבוע הזה.</p>')+'</section>'}
+function addShift(d){if(!S.events.some(e=>isShift(e)&&when(e).d===d))S.events=[...S.events,{id:'m'+Date.now(),kind:'shift',title:'תורנות',start:d+'T08:00:00',end:add(d,1)+'T08:00:00'}]}
+function dataBox(){const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ return'<h3>גיבוי</h3><p class="mut">הנתונים שמורים רק במכשיר הזה. '+(backupAt?'גיבוי אחרון: '+new Date(backupAt).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})+'.':'עוד לא נשמר גיבוי.')+'</p><div class="pick"><button class="p" data-ax="backup">שמירת גיבוי</button><button data-ax="restore">שחזור מגיבוי</button></div>'+(sa?'':'<h3>התקנה בטלפון</h3><p class="mut">באייפון, ב־Safari: שיתוף, ואז „הוספה למסך הבית”. באנדרואיד, ב־Chrome: תפריט, ואז „הוספה למסך הבית”. באייפון כדאי לשחזר את הגיבוי רק אחרי ההתקנה, מתוך האפליקציה עצמה.</p>')}
+const welcome=()=>empty()?'<div class="msg"><p>האפליקציה עוד ריקה. אפשר לשחזר מגיבוי, או להתחיל ולהזין תורנויות במסך „שבוע”.</p><div class="pick"><button class="p" data-ax="restore">שחזור מגיבוי</button></div></div>':backupAt&&Date.now()-new Date(backupAt)<14*864e5?'':Object.keys(S.days).length>=7?'<div class="msg"><p>עברו יותר משבועיים בלי גיבוי.</p><div class="pick"><button class="p" data-ax="backup">שמירת גיבוי</button></div></div>':'';
+async function backup(){const was=backupAt;backupAt=new Date().toISOString();const f=new File([JSON.stringify(snapshot())],'luz-backup-'+ymd(new Date())+'.json',{type:'application/json'});
+ try{if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
+  if(save()){render();note('קובץ הגיבוי נוצר.')}}
+ catch(e){backupAt=was;note(e&&e.name==='AbortError'?'הגיבוי בוטל.':'יצירת הגיבוי נכשלה. נסה שוב.')}}
+const file=document.createElement('input');file.type='file';file.accept='.json,application/json';file.hidden=true;file.id='restore';document.body.append(file);
+file.addEventListener('change',async()=>{const f=file.files[0];if(!f)return;let o=null,c=null;try{o=JSON.parse(await f.text());c=clean(o)}catch{}file.value='';
+ if(!c){note('זה לא קובץ גיבוי של הלו״ז. שום דבר לא השתנה.');return}
+ if(!empty()&&!confirm('השחזור יחליף את כל הנתונים שבמכשיר הזה. להמשיך?'))return;
+ Object.assign(S,c);backupAt=o.backupAt||o.at||null;const ok=save();view='day';sel=ymd(new Date());render();if(ok)note('הגיבוי שוחזר.')});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ax]');if(!b)return;const a=b.dataset.ax,id=b.dataset.id;
+ if(a==='backup')backup();else if(a==='restore')file.click();
+ else if(a==='new'||a==='edit'){evOpen=true;evEdit=id||null;render();const f=$('evf');f.scrollIntoView({block:'center'});f.elements.kind.focus()}
+ else if(a==='cancel'){evOpen=false;evEdit=null;render()}
+ else if(a==='del'){const ev=S.events.find(x=>x.id===id);if(ev&&confirm('למחוק את „'+ev.title+'”?')){S.events=S.events.filter(x=>x!==ev);if(evEdit===id){evOpen=false;evEdit=null}save();render()}}});
+document.addEventListener('change',e=>{if(e.target.name==='kind'&&e.target.form&&e.target.form.id==='evf')e.target.form.querySelectorAll('[data-tm]').forEach(l=>l.hidden=e.target.value==='shift')});
+document.addEventListener('submit',e=>{if(e.target.id!=='evf')return;const f=e.target.elements,k=f.kind.value,d=f.date.value,s=k==='shift';if(!DAY.test(d))return;
+ if(!s&&(!f.a.value||!f.b.value||f.a.value===f.b.value)){note('צריך שעת התחלה ושעת סיום שונות.');return}
+ if(s&&S.events.some(x=>x.id!==evEdit&&isShift(x)&&when(x).d===d)){note('כבר רשומה תורנות ביום הזה.');return}
+ const n={id:evEdit||'m'+Date.now(),kind:k,title:f.title.value.trim()||EK[k],start:d+'T'+(s?'08:00':f.a.value)+':00',end:(s||f.b.value<f.a.value?add(d,1):d)+'T'+(s?'08:00':f.b.value)+':00'};
+ S.events=[...S.events.filter(x=>x.id!==evEdit),n];evOpen=false;evEdit=null;sel=d;save();document.activeElement.blur();render()});
+addEventListener('storage',e=>{if(e.key===KEY){load();render()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||evOpen)return;const t=ymd(new Date());if(P&&P.today!==t&&sel===P.today)sel=t;render()});
+load();ready=true;render();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+
+</body></html>
