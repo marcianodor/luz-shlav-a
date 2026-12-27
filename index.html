@@ -128,11 +128,14 @@ function build(CH,S,now){
  /* workouts: A, B, C in turn, at least 48 h apart, never on or after a shift */
  const W={};{let lastS=null,lastK='C';const cs={},cw={};
   for(const d of Object.keys(log).sort())for(const it of log[d].items||[])if(it.k==='workout'){const w=weekOf(d);if(it.kind==='walk')cw[w]=(cw[w]||0)+1;else{cs[w]=(cs[w]||0)+1;lastS=d;lastK=it.kind==='F'?'C':it.kind}}
-  for(let d=today;d<set.exam;d=add(d,1)){const t=type(d),w=weekOf(d);if(['shift','post','off','hosp'].includes(t)||((log[d]||{}).items||[]).some(i=>i.k==='workout'))continue;
-   if(diff(d,set.exam)>3&&(cs[w]||0)<set.strength&&(!lastS||diff(lastS,d)>=2)){lastK={A:'B',B:'C',C:'A'}[lastK];W[d]=lastK;lastS=d;cs[w]=(cs[w]||0)+1}
-   else if((cw[w]||0)<set.cardio&&!shifts[add(d,1)]){W[d]='walk';cw[w]=(cw[w]||0)+1}}}
+  const no=t=>['shift','post','off','hosp'].includes(t);
+  /* hospital days get a workout, after work, only when the free days left in the week are too few */
+  const room=(d,w,walk)=>{let n=0,l=lastS;for(let x=add(d,1);weekOf(x)===w&&x<set.exam;x=add(x,1)){if(no(type(x)))continue;if(!walk&&(!l||diff(l,x)>=2)){n++;l=x}else if(walk&&!shifts[add(x,1)])n++}return n};
+  for(let d=today;d<set.exam;d=add(d,1)){const t=type(d),w=weekOf(d),h=t==='hosp';if((no(t)&&!h)||((log[d]||{}).items||[]).some(i=>i.k==='workout'))continue;
+   if(diff(d,set.exam)>3&&(cs[w]||0)+(h?room(d,w):0)<set.strength&&(!lastS||diff(lastS,d)>=2)){lastK={A:'B',B:'C',C:'A'}[lastK];W[d]=lastK;lastS=d;cs[w]=(cs[w]||0)+1}
+   else if((cw[w]||0)+(h?room(d,w,1):0)<set.cardio&&!shifts[add(d,1)]){W[d]='walk';cw[w]=(cw[w]||0)+1}}}
  const wMin=(d,k)=>k==='walk'?set.carMin:phase(d)[0]===2?60:set.strMin+15;
- const early=d=>W[d]&&W[d]!=='walk'&&set.wTime==='morning';
+ const early=d=>W[d]&&W[d]!=='walk'&&set.wTime==='morning'&&type(d)!=='hosp';
  /* queue and pace */
  const order=[...set.first.filter(i=>byId[i]),...CH.map(c=>c[0]).filter(i=>!set.first.includes(i))].filter(i=>!done(i));
  const need=order.reduce((t,id)=>t+STEPS[byId[id].tier].reduce((a,[s,f])=>a+EFF[byId[id].tier]*f*(1-pr[id][s]),0),0);
@@ -160,7 +163,7 @@ function build(CH,S,now){
   if(ty==='pre'){cards(30,'חימום לפני תחילת התקופה');requiz(20,'שאלות קצרות, בלי לחץ')}
   else if(ty==='shift'){cards(20,'רק אם שקט. בלי חומר חדש')}
   else if(ty==='post'){cards(25,'רק מה שהגיע מועדו. בלי חדשות');if(!has('workout'))T.push({k:'workout',kind:'walk',min:20,t:'הליכה קצרה',sub:'רק אם נח לך. לא אימון כוח אחרי תורנות'})}
-  else if(ty==='hosp'){cards(40,cardSub);requiz(25)}
+  else if(ty==='hosp'){workout();cards(40,cardSub);requiz(25)}
   else if(ty==='off'||ty==='exam'){if(ty==='off')cards(20,'חזרות בלבד')}
   else if(ty==='light'){cards(left<=3?30:45,cardSub);if(left>3||left===3)requiz(30,left===3?'טעויות אחרונות, ואז לעצור':'')}
   else if(examPhase){
