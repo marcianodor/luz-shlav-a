@@ -48,13 +48,14 @@ main{padding-block:22px 64px}h2{font-size:24px;line-height:1.2;margin:0}h3{font-
 .ex summary{cursor:pointer;padding:8px 0;color:var(--main);font-weight:500}.exr{display:grid;grid-template-columns:1fr 150px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.body{margin:8px 0}.body label{width:140px}
 form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}label{display:grid;gap:4px;font-size:15px}form .w{grid-column:1/-1}input,select,textarea{width:100%;font-size:16px}.bar select{width:auto}textarea{min-height:70px}
 @media(max-width:600px){.day,.hrs{grid-template-columns:1fr;gap:6px}.hrs>span{display:none}.day b{display:inline;margin-inline-end:8px}.t{gap:10px;grid-template-columns:48px 8px 1fr auto}.li{grid-template-columns:26px 1fr}.li .pick{grid-column:2}.exr{grid-template-columns:1fr 124px}.t .ex{margin-inline-end:-54px;margin-top:6px}.exr input{padding-inline:8px}h1,.cd b{font-size:30px}nav button{padding-inline:12px}}
+#note:not(:empty){position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:20;margin-bottom:12px;padding:10px 14px;border-radius:10px;background:CanvasText;color:Canvas}
 [hidden]{display:none!important}.evs{margin:18px 0}.evs h3{margin:0}.evr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.evr b{font-weight:500}.evr .pick{flex:none}#evf p{margin:0}main{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}button{touch-action:manipulation}
 </style>
 </head><body>
 <div dir="rtl" lang="he">
 <header><div class="in"><div class="top"><h1>לו״ז שלב א</h1><div class="cd"><b id="cd">–</b>ימים למבחן</div></div><p id="pace">טוען את הלו״ז…</p>
 <nav id="nav"><button data-v="day" id="v-day">יום</button><button data-v="week" id="v-week">שבוע</button><button data-v="chap" id="v-chap">פרקים</button><button data-v="set" id="v-set">הגדרות</button></nav></div></header>
-<main><div class="in"><div id="note" role="status" class="sm mut" style="margin-bottom:12px"></div><div id="out"></div></div></main>
+<main><div class="in"><div id="note" role="status" class="sm"></div><div id="out"></div></div></main>
 </div>
 <script>
 {
@@ -307,10 +308,11 @@ const saveLink=()=>{try{link?localStorage.setItem(LINK,JSON.stringify(link)):loc
 function loadLink(){try{link=JSON.parse(localStorage.getItem(LINK)||'null')}catch{link=null}if(link&&!isO(link.base))link=null}
 const dirty=()=>{const now=split(S),out=[];for(const id of new Set([...Object.keys(now),...Object.keys(link.base)])){const b=link.base[id],v=now[id]===undefined?null:now[id];if(!eq(v,b?b.v:null))out.push({id,v,r:b?b.r:0})}return out};
 const goodUrl=u=>/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/^http:\/\/(localhost|127\.0\.0\.1):\d+\/exec$/.test(u));
-const SE={key:'קוד החיבור לא נכון או שהוחלף. חבר מחדש בהגדרות.',busy:'השרת עסוק. ננסה שוב בעוד רגע.',server:'השרת החזיר שגיאה. ננסה שוב בפתיחה הבאה.',net:'אין חיבור לשרת. השינויים שמורים במכשיר ויסתנכרנו כשהחיבור יחזור.',shape:'השרת לא החזיר תשובה תקינה. בדוק שהכתובת נכונה ושהגישה מוגדרת ל„כל אחד”.'};
-async function call(l,body){const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);try{let r,j;
+const SE={key:'קוד החיבור לא נכון או שהוחלף. חבר מחדש בהגדרות.',busy:'השרת עסוק. ננסה שוב בעוד רגע.',server:'השרת החזיר שגיאה. ננסה שוב בפתיחה הבאה.',net:'אין חיבור לשרת. השינויים שמורים במכשיר ויסתנכרנו כשהחיבור יחזור.',post:'הבקשה הגיעה לשרת בצורה לא תקינה. נסה שוב.',app:'השרת ענה, אבל האפליקציה לא הצליחה לעבד את התשובה.',shape:'השרת לא החזיר תשובה תקינה. בדוק שהכתובת נכונה ושהגישה מוגדרת ל„כל אחד”.'};
+const why=L=>SE[L.err]+(L.why?' (פרטים: '+L.why+')':'');
+async function call(l,body,tries=0){const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);try{let r,j;
   try{r=await fetch(l.url,{method:'POST',body:JSON.stringify({...body,key:l.key}),credentials:'omit',redirect:'follow',signal:c.signal});j=await r.text()}catch{throw'net'}
-  try{j=JSON.parse(j)}catch{throw'shape'}if(!isO(j))throw'shape';if(!j.ok)throw SE[j.error]?j.error:'server';if(!Array.isArray(j.docs)||!isO(j.accepted)||typeof j.gen!=='string'||!Number.isFinite(j.rev))throw'shape';return j}finally{clearTimeout(t)}}
+  try{j=JSON.parse(j)}catch{throw'shape'}if(!isO(j))throw'shape';if((j.error==='post'||j.error==='bad')&&tries<2){clearTimeout(t);await new Promise(r=>setTimeout(r,600));return await call(l,body,tries+1)}if(j.error==='bad')throw'post';if(!j.ok)throw SE[j.error]?j.error:'server';if(!Array.isArray(j.docs)||!isO(j.accepted)||typeof j.gen!=='string'||!Number.isFinite(j.rev))throw'shape';return j}finally{clearTimeout(t)}}
 async function sync(){if(!link)return false;if(busy){again=true;return false}busy=true;clearTimeout(timer);const L=link;let err='',changed=false;
  try{const t=ymd(new Date()),ex={...DEF,...S.set}.exam;
   for(let n=0;n<5;n++){const put=L.gen?dirty().filter(d=>!(L.refused||{})[d.id]||(L.refused[d.id]!==canon(d.v))):[];
@@ -325,25 +327,26 @@ async function sync(){if(!link)return false;if(busy){again=true;return false}bus
    const wk=new Set(s.events.filter(e=>e.g&&isShift(e)).map(e=>when(e).d));s.events=s.events.filter(e=>e.g||!isShift(e)||!wk.has(when(e).d));
    Object.assign(S,s);L.gen=j.gen;L.rev=j.rev;L.at=Date.now();L.err='';changed=changed||canon(S)!==before;if(!save(1))break;saveLink();
    if(!j.fresh&&!dirty().some(d=>!L.refused[d.id]))break}
- }catch(e){err=typeof e==='string'?e:'server';if(link===L){L.err=err;saveLink()}}
+ }catch(e){err=typeof e==='string'?e:'app';if(link===L){L.err=err;L.why=err==='app'?str(e&&e.message||e,120):'';saveLink()}}
  finally{busy=false}
  if(link!==L)return false;
  if((changed||view==='set')&&!evOpen)render();
- note(err&&err!=='net'?SE[err]:!err&&L.calOk===false?'הסנכרון הצליח, אבל השרת לא הצליח לקרוא את היומן. מוצגות התורנויות האחרונות שנשמרו.':Object.keys(L.refused||{}).length?'חלק מהנתונים גדולים מדי לשרת ונשמרו רק במכשיר.':'');
+ note(err&&err!=='net'?why(L):!err&&L.calOk===false?'הסנכרון הצליח, אבל השרת לא הצליח לקרוא את היומן. מוצגות התורנויות האחרונות שנשמרו.':Object.keys(L.refused||{}).length?'חלק מהנתונים גדולים מדי לשרת ונשמרו רק במכשיר.':'');
  if(again){again=false;later(500)}else if(err==='busy')later(8000);
  return!err}
 const later=ms=>{clearTimeout(timer);if(link)timer=setTimeout(sync,ms)};
 function syncBox(){if(!link)return'<h3>סנכרון עם היומן</h3><p class="mut">חיבור לשרת הפרטי שלך ב־Google מביא תורנויות ומרפאות מהיומן, ושומר את הנתונים לכל המכשירים.</p><form id="lnk"><label class="w">כתובת השרת, או קוד חיבור ממכשיר אחר<input name="url" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(draft.url)+'"></label><label class="w">קוד<input name="key" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(draft.key)+'"></label><div><button class="p" type="submit"'+(busy?' disabled':'')+'>חיבור</button></div></form>';
- return'<h3>סנכרון עם היומן</h3><p class="mut">'+(link.at?'סונכרן לאחרונה ב־'+new Date(link.at).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})+'.':'עוד לא סונכרן.')+(link.err?' '+SE[link.err]:'')+'</p><div class="pick"><button class="p" data-ax="sync">סנכרון עכשיו</button><button data-ax="copy">העתקת קוד חיבור</button><button data-ax="unlink">ניתוק</button></div><p class="sm mut">קוד החיבור נותן גישה מלאה ללו״ז. הדבק אותו רק במכשירים שלך.</p>'}
-async function connect(url,key){const i=url.indexOf('#');if(i>0){key=url.slice(i+1);url=url.slice(0,i)}url=url.trim();key=key.trim();
- if(!goodUrl(url)){note('הכתובת צריכה להתחיל ב־https://script.google.com/macros/s/ ולהסתיים ב־/exec.');return}if(!key){note('חסר קוד חיבור.');return}
- note('מתחבר…');link={url,key,base:{},rev:0,gen:''};const L=link;const ok=await sync();if(link!==L)return;
+ return'<h3>סנכרון עם היומן</h3><p class="mut">'+(link.at?'סונכרן לאחרונה ב־'+new Date(link.at).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})+'.':'עוד לא סונכרן.')+(link.err?' '+esc(why(link)):'')+'</p><div class="pick"><button class="p" data-ax="sync">סנכרון עכשיו</button><button data-ax="copy">העתקת קוד חיבור</button><button data-ax="unlink">ניתוק</button></div><p class="sm mut">קוד החיבור נותן גישה מלאה ללו״ז. הדבק אותו רק במכשירים שלך.</p>'}
+const tidy=x=>x.replace(/[\s\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g,'');
+async function connect(url,key){url=url.replace('%23','#');const i=url.indexOf('#');if(i>0){key=url.slice(i+1);url=url.slice(0,i)}url=tidy(url);key=tidy(key);
+ if(!goodUrl(url)){note('הכתובת צריכה להתחיל ב־https://script.google.com/macros/s/ ולהסתיים ב־/exec.');return}if(!key){note('חסר קוד חיבור.');return}if(!/^[0-9a-f]{64}$/.test(key)){note('הקוד לא שלם או שנוסף לו משהו: צריך 64 תווים, אותיות באנגלית ומספרים, ויש '+key.length+'. העתק שוב את כל השורה.');return}
+ note('מתחבר… זה יכול לקחת עד חצי דקה.');link={url,key,base:{},rev:0,gen:''};const L=link;const ok=await sync();if(link!==L)return;
  if(ok){draft={url:'',key:''};document.activeElement.blur();render();note(L.calOk?'מחובר. היומן והנתונים מסונכרנים.':'מחובר, אבל השרת לא הצליח לקרוא את היומן.')}
- else{const e=L.err;link=null;saveLink();render();note(e==='net'?'לא הצלחתי להגיע לשרת. בדוק את הכתובת ואת החיבור לאינטרנט.':SE[e]||SE.server)}}
+ else{const e=L.err,w=why(L);link=null;saveLink();render();note(e==='net'?'לא הצלחתי להגיע לשרת. בדוק את הכתובת ואת החיבור לאינטרנט.':w)}}
 document.addEventListener('input',e=>{const f=e.target.form;if(f&&f.id==='lnk')draft[e.target.name]=e.target.value});
 document.addEventListener('submit',e=>{if(e.target.id==='lnk')connect(draft.url,draft.key)});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-ax]');if(!b||!link)return;const a=b.dataset.ax;
- if(a==='sync'){note('מסנכרן…');const ok=await sync();if(ok&&link&&link.calOk)note('הכול מסונכרן.');else if(!ok&&link&&link.err)note(SE[link.err])}
+ if(a==='sync'){note('מסנכרן…');const ok=await sync();if(ok&&link&&link.calOk)note('הכול מסונכרן.');else if(!ok&&link&&link.err)note(why(link))}
  else if(a==='copy')navigator.clipboard.writeText(link.url+'#'+link.key).then(()=>note('הקוד הועתק. במכשיר השני, הדבק אותו בשדה הראשון.'),()=>note('ההעתקה נכשלה.'));
  else if(a==='unlink'&&confirm('לנתק את המכשיר הזה? הנתונים יישארו בו, אבל לא יסתנכרנו יותר.')){link=null;saveLink();render();note('המכשיר נותק.')}});
 addEventListener('online',()=>later(500));
