@@ -46,6 +46,7 @@ main{padding-block:22px 64px}h2{font-size:24px;line-height:1.2;margin:0}h3{font-
 .li{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .li .pick button{padding:6px 12px}.meter{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;margin-top:5px;max-width:260px}.meter i{display:block;height:100%;background:var(--main)}
 .ex summary{cursor:pointer;padding:8px 0;color:var(--main);font-weight:500}.exr{display:grid;grid-template-columns:1fr 150px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.body{margin:8px 0}.body label{width:140px}
+.alt{margin-bottom:16px}.alt label.row{display:flex;align-items:center;gap:8px}.alt .row select{width:auto;max-width:210px}.alt form{margin-top:12px}.ck{display:flex;align-items:center;gap:10px}.ck input{width:22px;min-height:22px}.no{min-height:44px;padding:6px 12px;margin-top:6px;font-size:14px;color:var(--main);background:none}
 form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}label{display:grid;gap:4px;font-size:15px}form .w{grid-column:1/-1}input,select,textarea{width:100%;font-size:16px}.bar select{width:auto}textarea{min-height:70px}
 @media(max-width:600px){.day,.hrs{grid-template-columns:1fr;gap:6px}.hrs>span{display:none}.day b{display:inline;margin-inline-end:8px}.t{gap:10px;grid-template-columns:48px 8px 1fr auto}.li{grid-template-columns:26px 1fr}.li .pick{grid-column:2}.exr{grid-template-columns:1fr 124px}.t .ex{margin-inline-end:-54px;margin-top:6px}.exr input{padding-inline:8px}h1,.cd b{font-size:30px}nav button{padding-inline:12px}}
 #note:not(:empty){position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:20;margin-bottom:12px;padding:10px 14px;border-radius:10px;background:CanvasText;color:Canvas}
@@ -71,12 +72,13 @@ const mins=t=>{const[h,m]=t.split(':');return h*60+ +m};
 const hhmm=m=>pad(Math.floor(m/60)%24)+':'+pad(m%60);
 const r5=n=>Math.max(5,Math.round(n/5)*5);
 const HOL={'2027-04-21':'ערב פסח','2027-04-22':'פסח','2027-04-28':'שביעי של פסח'};
-const DEF={start:'2027-01-01',exam:'2027-06-02',from:'08:30',to:'22:00',hospFrom:'08:00',hospTo:'16:00',sat:'light',wTime:'morning',strength:3,cardio:2,strMin:75,carMin:35,kcal:2300,protein:150,hosp:{},over:{},known:{},first:[]};
+const DEF={start:'2027-01-01',exam:'2027-06-02',from:'08:30',to:'22:00',hospFrom:'08:00',hospTo:'16:00',sat:'light',wTime:'morning',strength:3,cardio:2,strMin:75,carMin:35,kcal:2300,protein:150,hosp:{},over:{},known:{},first:[],wo:{},skip:{}};
 const GYM0='2026-12-25';
 const EX={A:[['Bench Press',3,'8–10'],['Lat Pulldown',3,'8–12'],['Incline Dumbbell Press',3,'10–12'],['Seated Cable Row',3,'10–12'],['Shoulder Press',2,'10–12'],['Lateral Raises',3,'12–15'],['Biceps Curl',2,'10–12'],['Triceps Rope Pushdown',2,'10–12']],
 B:[['Squat / Hack Squat',3,'8–10'],['Romanian Deadlift',3,'8–10'],['Leg Press',3,'10–12'],['Leg Curl',3,'10–12'],['Leg Extension',2,'12–15'],['Calf Raises',3,'15–20'],['Cable Crunch',3,'12–15'],['Hanging Knee Raises',3,'10–12'],['Plank',3,'45 שניות']],
 C:[['Incline Bench Press',3,'8–10'],['Pull-ups / Lat Pulldown',3,'8–12'],['Bulgarian Split Squat',3,'10 לכל רגל'],['Chest Supported Row',3,'10–12'],['Hip Thrust',3,'10–12'],['Cable Fly',2,'12–15'],['Lateral Raises',3,'12–15'],['Hammer Curl',2,'12'],['Overhead Triceps Extension',2,'12'],['Cable Crunch',3,'12–15'],['Hanging Knee Raises',3,'10–12'],['Plank',3,'45 שניות']]};
-const WN={A:'אימון A: פלג גוף עליון',B:'אימון B: רגליים ובטן',C:'אימון C: גוף מלא',walk:'הליכה'};
+const WN={A:'אימון A: פלג גוף עליון',B:'אימון B: רגליים ובטן',C:'אימון C: גוף מלא',F:'אימון כוח אחר',walk:'הליכה'};
+const isStr=k=>!!k&&k!=='walk'&&k!=='none';
 const phase=d=>{const w=Math.floor(diff(GYM0,d)/7);return w<=0?[2,'4 חזרות ברזרבה']:w===1?[2,'3 חזרות ברזרבה']:w===2?[9,'2–3 חזרות ברזרבה']:[9,'1–2 חזרות ברזרבה']};
 const EFF={1:300,2:220,3:140,4:60,5:30};
 const STEPS={1:[['pre',.1],['read',.65],['check',.25]],4:[['check',.5],['read',.5]],5:[['read',1]]};
@@ -99,7 +101,7 @@ function build(CH,S,now){
  for(const id in set.known)if(pr[id])Object.assign(pr[id],{pre:1,read:1,check:1,at:set.known[id]});
  let mocks=0,lastMock=null;const log=S.days||{};
  for(const d of Object.keys(log).sort())for(const it of log[d].items||[]){
-  if(it.ch&&pr[it.ch]&&it.f){const p=pr[it.ch];p[it.step]=Math.min(1,p[it.step]+it.f);if(it.step==='read'&&p.read>.97)p.read=1;if(it.step==='check')p.at=p.at||d}
+  if(it.ch&&pr[it.ch]&&it.f){const p=pr[it.ch];p[it.step]=Math.min(1,p[it.step]+it.f);if(p[it.step]>.97)p[it.step]=1;if(it.step==='check')p.at=p.at||d}
   if(it.k==='requiz')(it.chs||[]).forEach(c=>{if(pr[c])pr[c].rq++});
   if(it.k==='mock'){mocks++;lastMock=d}}
  const done=id=>STEPS[byId[id].tier].every(([s])=>pr[id][s]>=1);
@@ -125,15 +127,21 @@ function build(CH,S,now){
  const base={full:300,half:170,eve:0,hosp:0,light:0,post:0,shift:0,off:0,pre:0};
  const cap=(d,ty)=>{let c=base[ty];if(!c)return 0;let lost=0;const a=mins(set.from),z=ty==='half'?14*60:18*60;
   for(const[x,y]of busyOf(d,ty))lost+=Math.max(0,Math.min(y,z)-Math.max(x,a));return r5(Math.max(0,c-lost*.8))};
+ const skip=d=>set.skip[d]||{};
  /* workouts: A, B, C in turn, at least 48 h apart, never on or after a shift */
  const W={};{let lastS=null,lastK='C';const cs={},cw={};
-  for(const d of Object.keys(log).sort())for(const it of log[d].items||[])if(it.k==='workout'){const w=weekOf(d);if(it.kind==='walk')cw[w]=(cw[w]||0)+1;else{cs[w]=(cs[w]||0)+1;lastS=d;lastK=it.kind==='F'?'C':it.kind}}
+  for(const d of Object.keys(log).sort())for(const it of log[d].items||[])if(it.kind){const w=weekOf(d);if(it.kind==='walk')cw[w]=(cw[w]||0)+1;else{cs[w]=(cs[w]||0)+1;lastS=d;if(it.kind!=='F')lastK=it.kind}}
+  const kinds=d=>((log[d]||{}).items||[]).map(i=>i.kind).filter(Boolean),off=d=>set.wo[d]==='none'||(skip(d).all&&!set.wo[d]);
+  /* a workout chosen by hand holds its place, and the automatic ones are built around it */
+  for(const d in set.wo)if(d>=today&&!off(d)&&!kinds(d).some(k=>isStr(k)===isStr(set.wo[d]))){const o=isStr(set.wo[d])?cs:cw,w=weekOf(d);o[w]=(o[w]||0)+1}
   const no=t=>['shift','post','off','hosp'].includes(t);
   /* hospital days get a workout, after work, only when the free days left in the week are too few */
-  const room=(d,w,walk)=>{let n=0,l=lastS;for(let x=add(d,1);weekOf(x)===w&&x<set.exam;x=add(x,1)){if(no(type(x)))continue;if(!walk&&(!l||diff(l,x)>=2)){n++;l=x}else if(walk&&!shifts[add(x,1)])n++}return n};
-  for(let d=today;d<set.exam;d=add(d,1)){const t=type(d),w=weekOf(d),h=t==='hosp';if((no(t)&&!h)||((log[d]||{}).items||[]).some(i=>i.k==='workout'))continue;
-   if(diff(d,set.exam)>3&&(cs[w]||0)+(h?room(d,w):0)<set.strength&&(!lastS||diff(lastS,d)>=2)){lastK={A:'B',B:'C',C:'A'}[lastK];W[d]=lastK;lastS=d;cs[w]=(cs[w]||0)+1}
-   else if((cw[w]||0)+(h?room(d,w,1):0)<set.cardio&&!shifts[add(d,1)]){W[d]='walk';cw[w]=(cw[w]||0)+1}}}
+  const room=(d,w,walk)=>{let n=0,l=lastS;for(let x=add(d,1);weekOf(x)===w&&x<set.exam;x=add(x,1)){if(no(type(x))||set.wo[x]||off(x))continue;if(!walk&&(!l||diff(l,x)>=2)){n++;l=x}else if(walk&&!shifts[add(x,1)])n++}return n};
+  for(let d=today;d<set.exam;d=add(d,1)){const t=type(d),w=weekOf(d),h=t==='hosp',lg=kinds(d),f=set.wo[d];if(off(d)||lg.some(isStr))continue;
+   if(f){if(isStr(f)||!lg.length)W[d]=f;if(isStr(f)){lastS=d;if(f!=='F')lastK=f}continue}
+   if(no(t)&&!h)continue;
+   if(diff(d,set.exam)>3&&(cs[w]||0)+(h?room(d,w):0)<set.strength&&(!lastS||diff(lastS,d)>=2)&&!isStr(set.wo[add(d,1)])){lastK={A:'B',B:'C',C:'A'}[lastK];W[d]=lastK;lastS=d;cs[w]=(cs[w]||0)+1}
+   else if(!lg.length&&(cw[w]||0)+(h?room(d,w,1):0)<set.cardio&&!shifts[add(d,1)]){W[d]='walk';cw[w]=(cw[w]||0)+1}}}
  const wMin=(d,k)=>k==='walk'?set.carMin:phase(d)[0]===2?60:set.strMin+15;
  const early=d=>W[d]&&W[d]!=='walk'&&set.wTime==='morning'&&type(d)!=='hosp';
  /* queue and pace */
@@ -143,33 +151,33 @@ function build(CH,S,now){
  const cap2=(d,ty)=>{const c=cap(d,ty);return c&&early(d)?r5(Math.max(0,c-Math.max(0,420+wMin(d,W[d])+30-mins(set.from))*.8)):c};
  let have=0;const first=today>set.start?today:set.start;
  const known=d=>months[d.slice(0,7)];
- for(let d=first;d<=learnEnd;d=add(d,1)){const c=cap2(d,type(d));have+=known(d)?c:c*.68}
+ for(let d=first;d<=learnEnd;d=add(d,1)){const c=cap2(d,type(d)),m=skip(d).all?0:skip(d).max??1e4;have+=Math.min(m,known(d)?c:c*.68)}
  have=Math.max(0,have-loggedNew);
  const ratio=need?have/need:9,scale=Math.max(.6,Math.min(1,ratio*.97));
  const q=order.map(id=>({id,segs:STEPS[byId[id].tier].map(([s,f])=>({s,left:1-pr[id][s],m:EFF[byId[id].tier]*f*scale})).filter(x=>x.left>.001)}));
  const plan={},finish={};const rqs={};for(const id in pr)if(pr[id].at&&byId[id].q)rqs[id]={at:pr[id].at,n:pr[id].rq};
  let nextMock=mocks,lm=lastMock,credit=0;
  for(let d=today;d<=set.exam;d=add(d,1)){
-  const ty=d===set.exam?'exam':type(d),items=((log[d]||{}).items||[]),has=k=>items.some(i=>i.k===k);
+  const ty=d===set.exam?'exam':type(d),items=((log[d]||{}).items||[]),sk=skip(d),has=k=>!!sk.all||!!sk[k]||items.some(i=>i.k===k);
   const T=[];const left=diff(d,set.exam);const w=W[d];const examPhase=d>learnEnd;
   const cards=(min,sub)=>{if(!has('cards'))T.push({k:'cards',min,t:'כרטיסיות ב־DUAL',sub})};
   const noNew=left<=32;
   const cardSub=noNew?'חזרות בלבד, בלי כרטיסיות חדשות':'קודם חזרות, אחר כך חדשות מפרקים שכבר קראת';
   const due=()=>Object.keys(rqs).filter(i=>rqs[i].n<2&&d>=add(rqs[i].at,rqs[i].n?30:7)).sort((a,b)=>byId[a].rank-byId[b].rank);
-  const requiz=(min,sub)=>{if(has('requiz')||has('mock'))return;const c=due().slice(0,min>=60?6:4);c.forEach(i=>rqs[i].n++);
+  const requiz=(min,sub)=>{if(has('requiz')||items.some(i=>i.k==='mock'))return;const c=due().slice(0,min>=60?6:4);c.forEach(i=>rqs[i].n++);
    T.push({k:'requiz',min,t:'שאלות חוזרות מעורבות',chs:c,sub:sub||(c.length?'':q.length?'אין עדיין חזרות שהגיע מועדן. שאלות מהפרק: '+byId[q[0].id].title:'שאלות מכל הפרקים')})};
-  let workout=()=>{if(w&&!has('workout'))T.push({k:'workout',kind:w,min:wMin(d,w),t:WN[w],sub:w==='walk'?'קצב שמאפשר לנהל שיחה':(phase(d)[0]===2?'2 סטים לתרגיל':'מלוא הסטים')+', '+phase(d)[1]+'. בסוף 15 דקות הליכה בשיפוע'})};
+  let workout=()=>{if(w)T.push({k:'workout',kind:w,min:wMin(d,w),t:WN[w],sub:w==='walk'?'קצב שמאפשר לנהל שיחה':(phase(d)[0]===2?'2 סטים לתרגיל':'מלוא הסטים')+', '+phase(d)[1]+'. בסוף 15 דקות הליכה בשיפוע'})};
   if(early(d)&&ty!=='pre')workout();
   if(ty==='pre'){cards(30,'חימום לפני תחילת התקופה');requiz(20,'שאלות קצרות, בלי לחץ')}
   else if(ty==='shift'){cards(20,'רק אם שקט. בלי חומר חדש')}
-  else if(ty==='post'){cards(25,'רק מה שהגיע מועדו. בלי חדשות');if(!has('workout'))T.push({k:'workout',kind:'walk',min:20,t:'הליכה קצרה',sub:'רק אם נח לך. לא אימון כוח אחרי תורנות'})}
+  else if(ty==='post'){cards(25,'רק מה שהגיע מועדו. בלי חדשות');if(w)workout();else if(!sk.all&&set.wo[d]!=='none'&&!items.some(i=>i.kind))T.push({k:'workout',kind:'walk',min:20,t:'הליכה קצרה',sub:'רק אם נח לך. לא אימון כוח אחרי תורנות'})}
   else if(ty==='hosp'){workout();cards(40,cardSub);requiz(25)}
   else if(ty==='off'||ty==='exam'){if(ty==='off')cards(20,'חזרות בלבד')}
   else if(ty==='light'){cards(left<=3?30:45,cardSub);if(left>3||left===3)requiz(30,left===3?'טעויות אחרונות, ואז לעצור':'')}
   else if(examPhase){
-   const mockOk=(ty==='full')&&left>=10&&(!lm||diff(lm,d)>=4)&&nextMock<7&&!evs(d).some(e=>!e.all&&e.s<17*60);
+   const mockOk=(ty==='full')&&left>=10&&(!lm||diff(lm,d)>=4)&&nextMock<7&&!sk.mock&&!sk.all&&!evs(d).some(e=>!e.all&&e.s<17*60);
    if(!mockOk)cards(45,cardSub);
-   if(has('mock')){}else if(mockOk){nextMock++;lm=d;const lastOne=nextMock===7||left<=15;
+   if(items.some(i=>i.k==='mock')){}else if(mockOk){nextMock++;lm=d;const lastOne=nextMock===7||left<=15;
     T.push({k:'mock',min:225,t:nextMock===1?'מבחן מלא: 2024 מועד ב׳':lastOne?'מבחן מלא: 2025':'מבחן מלא מעורב '+(nextMock-1),sub:'150 שאלות בזמן אמת, ברצף'});if(lastOne)nextMock=7;cards(45,cardSub)}
    else{if(lm&&diff(lm,d)<=2&&!has('review')&&!has('review2'))T.push({k:'review',min:ty==='full'?150:90,split:1,t:'תחקיר המבחן',sub:'כל טעות: לא ידעתי, קראתי לא נכון או שיניתי תשובה'});
     else if(!has('weak')&&!has('weak2')&&ty!=='eve')T.push({k:'weak',min:ty==='full'?150:90,split:1,t:'פרקים חלשים',sub:left<=10?'כל שאלה שאי פעם טעית בה':'לפי מסך ההתקדמות ב־DUAL'});
@@ -192,6 +200,7 @@ function build(CH,S,now){
    /* chapters */
    let c=examPhase&&!q.length?0:cap2(d,ty);if(examPhase)c=Math.min(c,T.some(t=>t.k==='mock')?0:90);
    if(!known(d)&&!examPhase){c=r5(c*.68+credit);credit=0}
+   if(sk.all)c=0;else if(sk.max!=null)c=Math.min(c,sk.max);
    if(d===today)c=Math.max(0,Math.min(c-loggedNew,free(cur).reduce((a,g)=>a+g[1]-g[0]-10,0)-later.filter(t=>t.k!=='workout').reduce((a,t)=>a+t.min+10,0)));
    while(c>=10&&q.length){const h=q[0],g=h.segs[0];if(!g){q.shift();continue}
     let need=g.left*g.m,p=Math.min(need,c,g.s==='read'?75:90);if(need-p<12)p=need;const whole=g.s!=='read';
@@ -213,7 +222,7 @@ function build(CH,S,now){
   if(ty==='post')out.push({ev:1,rest:1,t:'שינה והתאוששות',s:540,e:840});
   out.sort((a,b)=>a.s-b.s);
   plan[d]={ty,items:out,loose,allday:evs(d).filter(e=>e.all).map(e=>e.t),known:!!known(d)}}
- return{set,today,byId,pr,done,plan,finish,ratio,scale,need,have,learnEnd,hospDay,type,shifts,hospEv,evs,left:q.map(x=>x.id),known,lastShiftMonth:Object.keys(months).sort().pop()}}
+ return{set,today,order,byId,pr,done,plan,finish,ratio,scale,need,have,learnEnd,hospDay,type,shifts,hospEv,evs,left:q.map(x=>x.id),known,lastShiftMonth:Object.keys(months).sort().pop()}}
 
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const DN=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'],BK={G:'Gabbe',N:'Novak',S:'Speroff'};
@@ -230,6 +239,34 @@ const setS=o=>{S.set={...S.set,...o};save('plan/settings',S.set);render()};
 function tick(d,x){const day=S.days[d]||{items:[]};const n=new Date();const e={k:x.k,t:x.t,at:hhmm(n.getHours()*60+n.getMinutes())};for(const k of['ch','step','f','min','kind','chs'])if(x[k]!==undefined)e[k]=x[k];
  S.days[d]={items:[...day.items,e]};save('days/'+d,S.days[d]);render()}
 function untick(d,i){const a=S.days[d].items.slice();a.splice(i,1);S.days[d]={items:a};save('days/'+d,S.days[d]);render()}
+/* leaving the plan: log anything on any day, change the workout, or put things off */
+let did=null;
+const DK={A:WN.A,B:WN.B,C:WN.C,F:WN.F,walk:'הליכה, ריצה או אופניים',ch:'פרק',cards:'כרטיסיות',requiz:'שאלות'};
+const SKN={cards:'כרטיסיות',requiz:'שאלות חוזרות',mock:'מבחן מלא',review:'תחקיר המבחן',weak:'פרקים חלשים'};
+const base=x=>x.ch?'max':x.k.replace(/2$/,'');
+const live=o=>Object.fromEntries(Object.entries(o||{}).filter(([d])=>d>=P.today));
+function setSkip(d,v){const s=live(P.set.skip);if(v&&Object.keys(v).length)s[d]=v;else delete s[d];setS({skip:s})}
+function setWo(d,v){const o=live(P.set.wo);if(v)o[d]=v;else delete o[d];setS({wo:o})}
+const chMin=d=>((S.days[d]||{}).items||[]).reduce((a,i)=>a+(i.f?i.min||0:0),0);
+function putOff(d,x){const s={...(P.set.skip[d]||{})};if(x.kind)return setWo(d,'none');
+ if(x.ch)s.max=Math.max(0,chMin(d)+P.plan[d].items.reduce((a,i)=>a+(i.ch?i.min:0),0)-x.min);else s[base(x)]=1;setSkip(d,s)}
+function altBox(d,p){const can=d<=P.today,sk=P.set.skip[d]||{},wo=P.set.wo[d]||'',ex=p&&p.ty==='exam';let h='';
+ if(ex)return'';
+ h+='<div class="pick">'+(can&&!did?'<button class="p" data-alt="did">'+(d<P.today?'להוסיף מה שעשיתי':'עשיתי משהו אחר')+'</button>':'')+(p&&!sk.all?'<button data-alt="all">לדחות את כל מה שנשאר</button>':'')+'</div>';
+ if(p)h+='<label class="row sm" style="margin-top:10px">אימון ביום הזה<select id="wo"><option value="">לפי התוכנית</option>'+['A','B','C','F','walk'].map(k=>'<option value="'+k+'"'+(wo===k?' selected':'')+'>'+WN[k]+'</option>').join('')+'<option value="none"'+(wo==='none'?' selected':'')+'>בלי אימון</option></select></label>';
+ const off=sk.all?[['all','כל מה שנשאר']]:Object.keys(sk).map(k=>[k,k==='max'?'חלק מהפרקים':SKN[k]]);if(wo==='none'&&!sk.all)off.push(['wo','האימון']);
+ if(p)h+=off.map(([k,n])=>'<div class="evr"><span>נדחה מהיום הזה: '+n+'</span><button data-back="'+k+'">להחזיר</button></div>').join('');
+ if(can&&did){const o=did,isC=o.k==='ch',L=P.order.filter(i=>!P.done(i));
+  h+='<form id="didf"><label>מה עשית<select name="k">'+Object.entries(DK).map(([k,n])=>'<option value="'+k+'"'+(o.k===k?' selected':'')+'>'+n+'</option>').join('')+'</select></label><label>כמה דקות'+(isC||o.k==='cards'||o.k==='requiz'?'':', לא חובה')+'<input name="min" type="number" inputmode="numeric" min="5" max="600" value="'+esc(o.min)+'"></label>'+(isC?'<label class="w">איזה פרק<select name="ch">'+L.map(i=>'<option value="'+i+'"'+(o.ch===i?' selected':'')+'>'+BK[P.byId[i].book]+' '+P.byId[i].num+': '+esc(P.byId[i].title)+'</option>').join('')+'</select></label><label class="ck w"><input name="fin" type="checkbox"'+(o.fin?' checked':'')+'>סיימתי את הפרק, כולל השאלות</label>':'')+'<div class="pick w"><button class="p" type="submit">שמירה</button><button type="button" data-alt="close">ביטול</button></div></form>'}
+ return'<section class="msg alt">'+h+'</section>'}
+function saveDid(d){const o=did,L=[],items=((S.days[d]||{}).items||[]),min=Math.round(Math.max(0,Math.min(600,+o.min||0))),n=new Date(),at=d===P.today?hhmm(n.getHours()*60+n.getMinutes()):'';
+ const key=k=>{let i=1,r=k;while(items.concat(L).some(x=>x.k===r))r=k+':'+ ++i;return r};
+ if(o.k==='ch'){const id=o.ch||P.order.find(i=>!P.done(i));if(!id)return;if(!min&&!o.fin){note('כתוב כמה דקות למדת, או סמן שסיימת את הפרק.');return}
+  const c=P.byId[id],segs=STEPS[c.tier].map(([s,f])=>({s,left:1-P.pr[id][s],m:EFF[c.tier]*f*P.scale})).filter(x=>x.left>.001),all=segs.reduce((a,x)=>a+x.left*x.m,0);let m=min;
+  for(const g of segs){const nd=g.left*g.m,p=o.fin?nd:Math.min(nd,m);if(p<=0)break;m-=p;L.push({k:key('ch:'+id+':'+g.s+':'+Math.round((1-g.left)*100)),t:c.title,ch:id,step:g.s,f:o.fin?1:+(p/g.m).toFixed(4),...(o.fin&&!min?{}:{min:Math.max(1,Math.round(o.fin?nd/all*min:p))})})}
+ }else if(DK[o.k]&&(WN[o.k])){L.push({k:key('workout'),t:o.k==='walk'?DK.walk:WN[o.k],kind:o.k,...(min?{min}:{})})}
+ else{if(!min){note('כתוב כמה דקות.');return}L.push({k:key(o.k),t:o.k==='cards'?'כרטיסיות ב־DUAL':'שאלות',min})}
+ if(at)L.forEach(x=>x.at=at);did=null;S.days[d]={items:[...items,...L]};save('days/'+d,S.days[d]);render()}
 function hospBox(w){const h=P.hospDay(w);if(add(w,6)<P.set.start||w>P.set.exam)return'';
  const msg=h.known?'יום בית החולים השבוע:':h.shift?'כנראה תגיע לבית החולים ביום התורנות, '+DN[dow(h.date)]+'. לשנות?':'באיזה יום אתה בבית החולים בשבוע הזה?';
  return'<div class="msg"><p>'+msg+' <span class="mut sm">שבוע '+dm(w)+' עד '+dm(add(w,6))+'</span></p><div class="pick">'+DN.map((n,i)=>'<button data-h="'+add(w,i)+'" data-w="'+w+'" aria-pressed="'+(h.date===add(w,i))+'">'+n+'</button>').join('')+'<button data-h="none" data-w="'+w+'" aria-pressed="'+(h.known&&!h.date)+'">לא השבוע</button></div></div>'}
@@ -246,10 +283,11 @@ function dayV(){const d=sel,p=P.plan[d],log=((S.days[d]||{}).items||[]);shown=[]
  if(dow(t)===6&&d===t)h+=hospBox(add(t,1));
  if(p&&p.allday.length)h+='<p class="mut">אירועים: '+p.allday.map(esc).join(', ')+'</p>';
  if(p&&!p.known&&!['pre','exam'].includes(p.ty))h+='<p class="mut sm">לא הוזנו תורנויות לחודש הזה, אז היום הזה הוא הערכה.</p>';
- const row=(x,o)=>'<div class="t'+(o.done?' done':'')+'"><time>'+o.time+'</time><i class="c-'+cls(x)+'"></i><div><div class="n">'+label(x)+'</div><div class="sm mut">'+[x.min?x.min+' דקות':'',x.step?STEP[x.step]:'',esc(x.sub||'')].filter(Boolean).join('. ')+'</div>'+(x.chs&&x.chs.length?'<div class="sm mut"><bdi dir="ltr">'+x.chs.map(c=>esc((P.byId[c]||{}).title||'')).join('; ')+'</bdi></div>':'')+(x.k==='workout'?gymBox(d,x.kind):x.k==='body'?bodyBox(d):'')+'</div>'+(o.btn||'<span></span>')+'</div>';
+ h+=altBox(d,p);
+ const row=(x,o)=>'<div class="t'+(o.done?' done':'')+'"><time>'+o.time+'</time><i class="c-'+cls(x)+'"></i><div><div class="n">'+label(x)+'</div><div class="sm mut">'+[x.min?x.min+' דקות':'',x.step?STEP[x.step]:'',esc(x.sub||'')].filter(Boolean).join('. ')+'</div>'+(x.chs&&x.chs.length?'<div class="sm mut"><bdi dir="ltr">'+x.chs.map(c=>esc((P.byId[c]||{}).title||'')).join('; ')+'</bdi></div>':'')+(x.kind?gymBox(d,x.kind):x.k==='body'?bodyBox(d):'')+(o.no!==undefined&&(x.ch||x.kind||SKN[base(x)])?'<button class="no" data-no="'+o.no+'">לא היום</button>':'')+'</div>'+(o.btn||'<span></span>')+'</div>';
  h+=log.map((x,i)=>row(x,{done:1,time:esc(x.at||''),btn:'<button class="tick" data-un="'+i+'" aria-label="בטל סימון">✓</button>'})).join('');
- if(p){const can=d<=t;h+=p.items.map(x=>{if(x.ev||x.rest)return row(x,{time:hhmm(x.s)});shown.push(x);return row(x,{time:hhmm(x.s),btn:can?'<button class="tick" data-tk="'+(shown.length-1)+'" aria-label="סמן שבוצע">✓</button>':''})}).join('');
-  h+=p.loose.map(x=>{shown.push(x);if(x.k==='food')x.sub=FOOD[p.ty];return row(x,{time:'גמיש',btn:can?'<button class="tick" data-tk="'+(shown.length-1)+'" aria-label="סמן שבוצע">✓</button>':''})}).join('');
+ if(p){const can=d<=t;h+=p.items.map(x=>{if(x.ev||x.rest)return row(x,{time:hhmm(x.s)});shown.push(x);return row(x,{no:shown.length-1,time:hhmm(x.s),btn:can?'<button class="tick" data-tk="'+(shown.length-1)+'" aria-label="סמן שבוצע">✓</button>':''})}).join('');
+  h+=p.loose.map(x=>{shown.push(x);if(x.k==='food')x.sub=FOOD[p.ty];return row(x,{no:shown.length-1,time:'גמיש',btn:can?'<button class="tick" data-tk="'+(shown.length-1)+'" aria-label="סמן שבוצע">✓</button>':''})}).join('');
   if(p.ty==='exam')h+='<h2>יום המבחן. בהצלחה!</h2>'}
  else if(!log.length)h+='<p class="mut">'+(d<t?'לא סומן כלום ביום הזה. מה שלא בוצע כבר שובץ מחדש.':'אין תוכנית אחרי המבחן.')+'</p>';
  return h+'<p><a href="https://dualmd.com" target="_blank" rel="noopener" style="color:var(--main)">פתיחת DUAL</a></p>'}
@@ -259,7 +297,7 @@ function weekV(){const w=weekOf(sel);let h='<div class="bar"><div><button data-g
   if(p){bars=p.items.map(x=>{const a=Math.max(420,x.s),b=Math.min(1380,x.e);return b>a?'<i class="c-'+cls(x)+'" style="inset-inline-start:'+(a-420)/9.6+'%;width:'+(b-a)/9.6+'%"></i>':''}).join('');
    const cs=[...new Set(p.items.filter(x=>x.ch).map(x=>x.t))],ex=p.items.filter(x=>x.k==='mock'||(x.ev&&x.work&&p.ty!=='shift'&&p.ty!=='hosp')).map(x=>x.t);
    const wk=p.items.concat(p.loose).find(x=>x.k==='workout');
-   sum='<span class="mut">'+TY[p.ty]+(ex.length?', '+esc(ex.join(', ')):'')+(wk&&p.ty!=='post'?', '+esc(wk.t):'')+'</span>'+(cs.length?'<br><bdi dir="ltr">'+esc(cs.join('; '))+'</bdi>':'')}
+   sum='<span class="mut">'+TY[p.ty]+(ex.length?', '+esc(ex.join(', ')):'')+(wk&&(p.ty!=='post'||P.set.wo[d])?', '+esc(wk.t):'')+'</span>'+(cs.length?'<br><bdi dir="ltr">'+esc(cs.join('; '))+'</bdi>':'')}
   else sum='<span class="mut">'+(log.length?'בוצעו '+log.length+' משימות':d<P.today?'לא סומן כלום':'אחרי המבחן')+'</span>';
   if(p&&log.length)sum+='<span class="mut">, בוצעו '+log.length+'</span>';
   h+='<button class="day'+(d===P.today?' now':'')+'" data-open="'+d+'"><span><b>'+DN[i]+'</b><span class="mut">'+dm(d)+'</span></span><span><span class="tl" style="display:block">'+bars+'</span><span class="sum" style="display:block">'+sum+'</span></span></button>'}
@@ -279,14 +317,22 @@ function render(){if(!ready)return;{const a=document.activeElement;if(a&&(a.data
  if(view==='set'&&$('out').contains(document.activeElement)&&document.activeElement.dataset.s)return;
  $('out').innerHTML={day:dayV,week:weekV,chap:chapV,set:setV}[view]()}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!ready)return;const x=b.dataset;
+ if(x.v||x.go||x.open)did=null;
  if(x.v){view=x.v;document.activeElement.blur();render()}
  else if(x.go){sel=x.go;render()}else if(x.open){sel=x.open;view='day';render();scrollTo(0,0)}
  else if(x.tk!==undefined)tick(sel,shown[+x.tk]);else if(x.un!==undefined)untick(sel,+x.un);
  else if(x.h){const h={...P.set.hosp};if(h[x.w]===x.h)delete h[x.w];else h[x.w]=x.h;const o={...P.set.over};delete o[x.h];setS({hosp:h,over:o})}
+ else if(x.no!==undefined)putOff(sel,shown[+x.no]);
+ else if(x.alt==='did'){did={k:'F',min:'',ch:'',fin:false};render()}else if(x.alt==='close'){did=null;document.activeElement.blur();render()}
+ else if(x.alt==='all')setSkip(sel,{all:1});
+ else if(x.back){if(x.back==='wo')setWo(sel,'');else{const s={...P.set.skip[sel]};delete s[x.back];setSkip(sel,s)}}
  else if(x.kn){const k={...P.set.known};k[x.kn]?delete k[x.kn]:k[x.kn]=P.today;setS({known:k})}
  else if(x.fi){setS({first:P.set.first[0]===x.fi?P.set.first.slice(1):[x.fi,...P.set.first.filter(i=>i!==x.fi)].slice(0,20)})}});
-document.addEventListener('submit',e=>e.preventDefault());
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='didf'){document.activeElement.blur();saveDid(sel)}});
+document.addEventListener('input',e=>{const t=e.target;if(did&&t.form&&t.form.id==='didf')did[t.name]=t.type==='checkbox'?t.checked:t.value});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.gx||t.dataset.bd){const g=JSON.parse(JSON.stringify(S.gym)),v=t.value.trim().slice(0,60);const o=t.dataset.gx?(g.ex[t.dataset.gx]=g.ex[t.dataset.gx]||{}):(g.body[sel]=g.body[sel]||{}),k=t.dataset.gx?sel:t.dataset.bd;if(v)o[k]=v;else delete o[k];S.gym=g;save('plan/gym',g);return}
+ if(did&&t.form&&t.form.id==='didf'){if(t.name==='k'){did.min=t.value==='ch'?'60':['cards','requiz'].includes(t.value)?'30':'';render()}return}
+ if(t.id==='wo'){setWo(sel,t.value);return}
  if(t.id==='over'&&t.value==='shift'){addShift(sel);const o={...P.set.over};delete o[sel];setS({over:o})}
  else if(t.id==='over'){const o={...P.set.over};t.value?o[sel]=t.value:delete o[sel];setS({over:o})}
  else if(t.dataset.s){const k=t.dataset.s;let v=t.value;if(!v&&t.type!=='textarea')return;if(t.type==='number'){const[a,b]={strMin:[20,120],carMin:[10,90],kcal:[1800,4000],protein:[50,250]}[k]||[0,6];v=Math.max(a,Math.min(b,+v||0));t.value=v};if(k==='exam'&&v<=ymd(new Date()))return;setS({[k]:v})}});
@@ -362,6 +408,7 @@ const pick=(o,ok)=>Object.fromEntries(Object.entries(obj(o)).filter(([k,v])=>ok(
 function clean(o){if(!o||o.app!=='luz-shlav-a'||!o.set||!o.days||!Array.isArray(o.events))return null;
  const ty=Object.keys(TY),set=pick(o.set,(k,v)=>{const d=DEF[k];if(k==='start'||k==='exam')return DAY.test(v);if(['from','to','hospFrom','hospTo'].includes(k))return CLK.test(v);if(k==='sat')return['light','half','full','off'].includes(v);if(k==='wTime')return['morning','evening'].includes(v);return typeof d==='number'&&Number.isFinite(v)});
  set.hosp=pick(o.set.hosp,(k,v)=>DAY.test(k)&&(v==='none'||DAY.test(v)));set.over=pick(o.set.over,(k,v)=>DAY.test(k)&&ty.includes(v));
+ set.wo=pick(o.set.wo,(k,v)=>DAY.test(k)&&(v==='none'||!!WN[v]));set.skip={};for(const[d,v]of Object.entries(obj(o.set.skip)))if(DAY.test(d)){const r=pick(v,(k,x)=>k==='max'?Number.isFinite(x)&&x>=0:(k==='all'||!!SKN[k])&&x===1);if(Object.keys(r).length)set.skip[d]=r}
  set.known=pick(o.set.known,(k,v)=>IDS.has(k)&&DAY.test(v));set.first=(Array.isArray(o.set.first)?o.set.first:[]).filter(i=>IDS.has(i));
  const days={};for(const[d,v]of Object.entries(obj(o.days)))if(DAY.test(d)&&Array.isArray(v&&v.items))days[d]={items:v.items.filter(x=>x&&x.k).map(x=>{const e={k:str(x.k,60),t:str(x.t,200)};if(CLK.test(x.at))e.at=x.at;if(Number.isFinite(x.min))e.min=x.min;if(Number.isFinite(x.f))e.f=x.f;if(IDS.has(x.ch))e.ch=x.ch;if(STEP[x.step])e.step=x.step;if(['A','B','C','F','walk'].includes(x.kind))e.kind=x.kind;if(Array.isArray(x.chs))e.chs=x.chs.filter(i=>IDS.has(i));return e})};
  const events=o.events.filter(e=>e&&DAY.test(str(e.start,10))&&!isNaN(new Date(e.start))&&!isNaN(new Date(e.end))).map((e,i)=>{const r={id:str(e.id||'e'+i,200),title:str(e.title||'אירוע',200),start:str(e.start,40),end:str(e.end,40)};if(EK[e.kind])r.kind=e.kind;if(e.g)r.g=1;return r});
